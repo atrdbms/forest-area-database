@@ -79,10 +79,10 @@ tbody tr{cursor:pointer}tbody tr:hover{background:var(--panel)}
 
 /* weekly alerts */
 :root{--alert:#d6008f}
-#alertBar{position:sticky;top:0;z-index:1000;padding:10px max(4vw,16px);font-weight:600;display:none}
+#alertBar{padding:10px max(4vw,16px);font-weight:600;display:none}
 #alertBar .wrap{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
 #alertBar.quiet{display:block;background:var(--panel);color:var(--ink);border-bottom:1px solid var(--line);font-weight:500}
-#alertBar.hot{display:block;background:var(--alert);color:#fff;animation:flash 1s steps(2,jump-none) 6,glow 2.4s ease-in-out 6s infinite}
+#alertBar.hot{display:block;position:sticky;top:var(--navh,56px);z-index:1099;background:var(--alert);color:#fff;animation:flash 1s steps(2,jump-none) 6,glow 2.4s ease-in-out 6s infinite}
 #alertBar button,.dlg button{font:600 14px Archivo,sans-serif;border-radius:99px;padding:6px 14px;cursor:pointer;min-height:36px}
 #alertBar.hot button{background:#fff;color:var(--alert);border:0}
 #alertBar.quiet button{background:transparent;color:var(--ink);border:1px solid var(--line)}
@@ -98,14 +98,24 @@ tbody tr{cursor:pointer}tbody tr:hover{background:var(--panel)}
 .dlg .go{background:var(--alert);color:#fff;border:0}.dlg .later{background:transparent;color:var(--ink);border:1px solid var(--line)}
 .st{display:inline-block;padding:1px 8px;border-radius:99px;font-size:12px;font-weight:700;color:#fff;background:var(--alert)}.st.confirmed{background:#7a3d6a}.st.rofr{background:var(--rofr)}
 @media(prefers-reduced-motion:reduce){#alertBar.hot,.dlg,.pulse::after{animation:none}}
+
+/* pinned section menu */
+html{scroll-padding-top:calc(var(--pinh,56px) + 10px)}
+.topnav{position:sticky;top:0;z-index:1100;background:var(--forest);border-bottom:3px solid var(--gold);box-shadow:0 2px 8px rgba(0,0,0,.25)}
+.topnav nav{display:flex;gap:6px;flex-wrap:nowrap;overflow-x:auto;margin:0 auto;padding:8px max(4vw,16px);scrollbar-width:none}
+.topnav nav::-webkit-scrollbar{display:none}
+.topnav nav a{flex:none;white-space:nowrap}
+@media(min-width:1000px){.topnav nav{flex-wrap:wrap;max-width:calc(1240px + 2*max(4vw,16px))}}
 </style>
 </head>
 <body>
 <header class="band"><div class="wrap">
 <h1 id="headline">Satellite check finds 51 possible new clearings inside ATR forest compartments since 2018</h1>
 <p class="sub">Sentinel-2 imagery from every January, <b>2018 to 2026</b>, compared inside the 516 forest compartments (village enclosures excluded). Each patch is a <b>candidate for ground verification</b>, not a confirmed encroachment.</p>
-<nav><a href="#mapsec">Map</a><a href="#weekly">Weekly alerts</a><a href="#cult">Existing cultivation</a><a href="#list">Verification list</a><a href="#method">How it was found</a><a href="../">Forest area site</a></nav>
 </div></header>
+<div class="topnav">
+<nav aria-label="Sections"><a href="#mapsec">Map</a><a href="#weekly">Weekly alerts</a><a href="#cult">Existing cultivation</a><a href="#list">Verification list</a><a href="#method">How it was found</a><a href="../">Forest area site</a></nav>
+</div>
 <div id="alertBar" role="status" aria-live="polite"><div class="wrap"><span id="alertTxt"></span><button id="alertGo" type="button">Show on map</button></div></div>
 <dialog class="dlg" id="alertDlg"><h2 id="dlgH"></h2><p id="dlgP" class="note" style="color:inherit"></p><div class="row" style="display:flex;gap:8px"><button class="go" id="dlgGo" type="button">Show on map</button><button class="later" id="dlgClose" type="button">Close</button></div></dialog>
 
@@ -356,6 +366,10 @@ document.getElementById('cKml').onclick=async()=>{const a=cRows();const ring=r=>
   fetch('enc/alerts.json',{cache:'no-cache'}).then(r=>r.json()).then(weekly).catch(()=>{document.getElementById('weeklyNote').textContent='No weekly check has run yet.'});
 })();
 }
+</script>
+<script>
+/* keep section headings clear of the pinned menu */
+(function(){const t=document.querySelector('.topnav');if(!t)return;const a=document.getElementById('alertBar');const set=()=>{document.documentElement.style.setProperty('--navh',t.offsetHeight+'px');document.documentElement.style.setProperty('--pinh',(t.offsetHeight+(a.classList.contains('hot')?a.offsetHeight:0))+'px')};set();if(window.ResizeObserver){const o=new ResizeObserver(set);o.observe(t);o.observe(a)}else addEventListener('resize',set)})();
 </script>
 </body>
 </html>
