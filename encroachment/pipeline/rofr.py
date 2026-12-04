@@ -14,6 +14,8 @@ import pyproj
 NS = {'k': 'http://www.opengis.net/kml/2.2'}
 UTM = pyproj.Transformer.from_crs(4326, 32644, always_xy=True).transform
 THRESH = 0.5
+MAX_HA = 10   # individual forest rights are capped at 4 ha; bigger parcels are
+              # community claims or digitising errors, shown but not used to excuse clearings
 
 def parcels(path, year):
     out = []
@@ -21,9 +23,10 @@ def parcels(path, year):
         for ring in pm.iter('{%s}outerBoundaryIs' % NS['k']):
             txt = ring.find('.//k:coordinates', NS).text
             pts = [tuple(map(float, c.split(',')[:2])) for c in txt.split()]
+            pts = [p for p in pts if 77 < p[0] < 81 and 15 < p[1] < 18]   # drop stray 0,0 vertices in the source
             if len(pts) >= 4:
-                g = make_valid(Polygon(pts))
-                if not g.is_empty:
+                g = make_valid(Polygon(pts)).buffer(0)
+                if not g.is_empty and g.area > 0:
                     out.append((year, g))
     return out
 
@@ -32,8 +35,11 @@ def main(files):
     for f in files:
         year = int(re.search(r'(20\d\d)', f).group(1))
         allp += parcels(f, year)
-    feats = [{'type': 'Feature', 'properties': {'year': y, 'ha': round(transform(UTM, g).area / 1e4, 2)},
-              'geometry': mapping(g.simplify(0.000005))} for y, g in allp]
+    has = [round(transform(UTM, g).area / 1e4, 2) for y, g in allp]
+    feats = [{'type': 'Feature', 'properties': {'year': y, 'ha': h, **({'big': True} if h > MAX_HA else {})},
+              'geometry': mapping(g.simplify(0.000005))} for (y, g), h in zip(allp, has)]
+    print(sum(h > MAX_HA for h in has), 'parcels over', MAX_HA, 'ha not used for the check')
+    allp = [p for p, h in zip(allp, has) if h <= MAX_HA]
     json.dump({'type': 'FeatureCollection', 'features': feats}, open('enc/rofr.json', 'w'), separators=(',', ':'))
     P = json.load(open('enc/patches.json'))
     utm = [(y, transform(UTM, g)) for y, g in allp]

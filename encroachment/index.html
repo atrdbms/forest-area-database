@@ -16,7 +16,7 @@
 :root{color-scheme:light dark;
 --bg:light-dark(#ffffff,#0c1611);--panel:light-dark(#f2f5f0,#13211a);--ink:light-dark(#14201a,#e9efe9);--mute:light-dark(#56645b,#a3b2a8);
 --line:light-dark(#d9e0d9,#25382d);--forest:#0f3b24;--forest2:#164d30;--gold:#e2a81c;
---older:#d32f2f;--middle:#f5861f;--recent:#8b5a2b;--rofr:#2e9d4a}
+--older:#d32f2f;--middle:#f5861f;--recent:#8b5a2b;--rofr:#2e9d4a;--crop:#ffd400;--built:#00bcd4}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Archivo,system-ui,sans-serif;overflow-x:clip}
@@ -76,14 +76,38 @@ tbody tr{cursor:pointer}tbody tr:hover{background:var(--panel)}
 @media(max-width:820px){.mapbox{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:900px){.ages{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:600px){.ages{grid-template-columns:minmax(0,1fr)}.thumbs img{width:48px;height:48px}table{font-size:13px}.hide-s{display:none}}
+
+/* weekly alerts */
+:root{--alert:#d6008f}
+#alertBar{position:sticky;top:0;z-index:1000;padding:10px max(4vw,16px);font-weight:600;display:none}
+#alertBar .wrap{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+#alertBar.quiet{display:block;background:var(--panel);color:var(--ink);border-bottom:1px solid var(--line);font-weight:500}
+#alertBar.hot{display:block;background:var(--alert);color:#fff;animation:flash 1s steps(2,jump-none) 6,glow 2.4s ease-in-out 6s infinite}
+#alertBar button,.dlg button{font:600 14px Archivo,sans-serif;border-radius:99px;padding:6px 14px;cursor:pointer;min-height:36px}
+#alertBar.hot button{background:#fff;color:var(--alert);border:0}
+#alertBar.quiet button{background:transparent;color:var(--ink);border:1px solid var(--line)}
+@keyframes flash{0%{background:var(--alert)}50%{background:#ffea00;color:#111}}
+@keyframes glow{50%{box-shadow:0 0 0 6px rgba(214,0,143,.35)}}
+.pulse{width:22px;height:22px;border-radius:50%;background:var(--alert);border:3px solid #fff;position:relative}
+.pulse::after{content:"";position:absolute;inset:-12px;border-radius:50%;border:4px solid var(--alert);animation:ring 1.4s ease-out infinite}
+.pulse.old{background:#7a3d6a}.pulse.rofr{background:var(--rofr)}.pulse.rofr::after{display:none}.pulse.old::after{display:none}
+@keyframes ring{from{transform:scale(.4);opacity:1}to{transform:scale(1.6);opacity:0}}
+.dlg{border:4px solid var(--alert);border-radius:14px;padding:22px;max-width:420px;background:var(--bg);color:var(--ink);animation:glow 1.2s ease-in-out 4}
+.dlg::backdrop{background:rgba(0,0,0,.55)}
+.dlg h2{color:var(--alert)}
+.dlg .go{background:var(--alert);color:#fff;border:0}.dlg .later{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.st{display:inline-block;padding:1px 8px;border-radius:99px;font-size:12px;font-weight:700;color:#fff;background:var(--alert)}.st.confirmed{background:#7a3d6a}.st.rofr{background:var(--rofr)}
+@media(prefers-reduced-motion:reduce){#alertBar.hot,.dlg,.pulse::after{animation:none}}
 </style>
 </head>
 <body>
 <header class="band"><div class="wrap">
-<h1 id="headline">Satellite check finds 49 possible new clearings inside ATR forest compartments since 2018</h1>
+<h1 id="headline">Satellite check finds 51 possible new clearings inside ATR forest compartments since 2018</h1>
 <p class="sub">Sentinel-2 imagery from every January, <b>2018 to 2026</b>, compared inside the 516 forest compartments (village enclosures excluded). Each patch is a <b>candidate for ground verification</b>, not a confirmed encroachment.</p>
-<nav><a href="#mapsec">Map</a><a href="#list">Verification list</a><a href="#method">How it was found</a><a href="../">Forest area site</a></nav>
+<nav><a href="#mapsec">Map</a><a href="#weekly">Weekly alerts</a><a href="#cult">Existing cultivation</a><a href="#list">Verification list</a><a href="#method">How it was found</a><a href="../">Forest area site</a></nav>
 </div></header>
+<div id="alertBar" role="status" aria-live="polite"><div class="wrap"><span id="alertTxt"></span><button id="alertGo" type="button">Show on map</button></div></div>
+<dialog class="dlg" id="alertDlg"><h2 id="dlgH"></h2><p id="dlgP" class="note" style="color:inherit"></p><div class="row" style="display:flex;gap:8px"><button class="go" id="dlgGo" type="button">Show on map</button><button class="later" id="dlgClose" type="button">Close</button></div></dialog>
 
 <section class="band" id="mapsec"><div class="wrap">
 <div class="ages" id="ages"></div>
@@ -100,6 +124,8 @@ tbody tr{cursor:pointer}tbody tr:hover{background:var(--panel)}
     <label><input type="checkbox" data-l="compt" checked> Compartment</label>
     <label><input type="checkbox" data-l="encl" checked> Village enclosures</label>
     <label><input type="checkbox" data-l="rofr" checked> RoFR patta lands</label>
+    <label><input type="checkbox" id="showCult" checked> <span class="dot" style="background:var(--crop)"></span>Existing cultivation</label>
+    <label><input type="checkbox" id="showAlerts" checked> <span style="color:var(--alert);font-weight:700">Weekly alerts</span></label>
     <h3>Confidence</h3>
     <select id="conf" aria-label="Confidence"><option value="">High and medium</option><option>High</option><option>Medium</option></select>
     <p class="note" style="margin-top:10px">Tap a patch for its before and after images. Tap a compartment for its number and beat.</p>
@@ -107,7 +133,34 @@ tbody tr{cursor:pointer}tbody tr:hover{background:var(--panel)}
 </div>
 </div></section>
 
-<section class="band" id="list" style="background:var(--panel)"><div class="wrap">
+<section class="band" id="weekly"><div class="wrap">
+<h2>Weekly alerts</h2>
+<p class="note" id="weeklyNote">Loading the latest weekly check…</p>
+<div class="scroll"><table>
+<thead><tr><th>ID</th><th>Status</th><th>First seen</th><th class="hide-s">Before / after</th><th>Area ha</th><th>Range</th><th>Section</th><th>Beat</th><th>Compt</th><th>Lat, Long</th></tr></thead>
+<tbody id="wbody"></tbody></table></div>
+<p class="note" id="runLog" style="margin-top:10px"></p>
+</div></section>
+
+<section class="band" id="cult" style="background:var(--panel)"><div class="wrap">
+<h2>Existing cultivation and settlements inside forest compartments</h2>
+<p class="note">Fields and built-up areas that were already there before the 2018 to 2026 change check began, so that check does not flag them. They come from the ESA WorldCover 2021 land-cover map (10 m). Village enclosures, RoFR patta parcels and the change patches above are left out. Areas touching an RoFR parcel are marked, because they may be the patta field running past its mapped edge. WorldCover can mistake fallow land or open grassland for fields, so check before acting.</p>
+<p class="note" id="cultNote"></p>
+<div class="row">
+  <select id="cRange" aria-label="Range"><option value="">All ranges</option></select>
+  <select id="cKind" aria-label="Type"><option value="">Fields and built-up</option><option value="crop">Fields only</option><option value="built">Built-up only</option></select>
+  <select id="cRofr" aria-label="Next to RoFR"><option value="">With and without RoFR nearby</option><option value="no">Not touching RoFR</option><option value="yes">Touching RoFR</option></select>
+  <button class="b" id="cCsv">Copy list (CSV)</button>
+  <button class="b ghost" id="cKml">Copy as KML for Google Earth</button>
+  <span class="msg" id="cMsg" role="status"></span>
+</div>
+<div class="scroll"><table>
+<thead><tr><th>ID</th><th>Type</th><th>Area ha</th><th>Range</th><th>Section</th><th>Beat</th><th>Compt</th><th>Next to RoFR</th><th>Lat, Long</th></tr></thead>
+<tbody id="cbody"></tbody></table></div>
+<p class="note" id="cMore" style="margin-top:8px"></p>
+</div></section>
+
+<section class="band" id="list"><div class="wrap">
 <h2>Verification list, ranked by size of clearing × strength of change</h2>
 <p class="note" id="listNote"></p>
 <div class="row">
@@ -129,12 +182,13 @@ tbody tr{cursor:pointer}tbody tr:hover{background:var(--panel)}
 <p><b>Imagery.</b> Free Sentinel-2 surface reflectance (10 to 20 m pixels), the clearest scenes nearest 15 January in each year 2018 to 2026, five per tile, combined into one cloud-free picture per year. January is after the kharif harvest and before leaf fall, so fields and clearings look bare while forest still has leaves.</p>
 <p><b>Test.</b> Vegetation greenness (NDVI) of each 20 m pixel is compared with the forest around it, which cancels out wet and dry years. A pixel is flagged when it was forest for at least two Januaries, then turned bare and stayed bare for most later Januaries. Flagged pixels are joined into patches of 0.4 ha or more. The year is when the change first held.</p>
 <p><b>Ages.</b> <span class="dot" style="background:var(--older)"></span>Older: cleared 2020 to 2021. <span class="dot" style="background:var(--middle)"></span>Middle: 2022 to 2023. <span class="dot" style="background:var(--recent)"></span>Recent: 2024 to 2026. Patches first seen in 2026 have only one January of evidence; check those first.</p>
-<p><b>RoFR patta lands.</b> <span class="dot" style="background:var(--rofr)"></span>Parcels given to tribal families under the Recognition of Forest Rights Act (2009, 2011 and 2023 lists supplied by ATR). A patch with half or more of its area on these parcels is legal cultivation, so it is shown in green and left out of the encroachment counts. Patches with a smaller overlap stay in the list, marked "part RoFR".</p>
+<p><b>Weekly alerts.</b> <span class="dot" style="background:var(--alert)"></span>Every Monday morning the newest Sentinel-2 images (a new one comes every 5 days) are compared with clear images from the previous 3 months and from the same weeks last year. A forest pixel is flagged when it was green in both and is bare now. Village enclosures and patches already on this map are skipped. Each new patch is checked against the RoFR patta parcels: if half or more is on patta land it is shown in green and does not raise an alarm; a smaller overlap is noted as "part RoFR". Very dark ground is treated as a fire scar, not a clearing. A patch of 0.5 to 20 ha must be bare in two separate clear images (two images in the same week, or this week and a later one) before it flashes on the map, which filters out most cloud and shadow errors. The next week, an alert that is still bare becomes "confirmed", and one that is green again is removed. <b>Cloud:</b> cloudy pixels are ignored, so from June to September most weeks give no answer. The banner says how much of the forest could be seen.</p>
+<p><b>RoFR patta lands.</b> <span class="dot" style="background:var(--rofr)"></span>Parcels given to tribal families under the Recognition of Forest Rights Act (2009, 2011 and 2023 lists supplied by ATR). Parcels larger than 10 ha (27 of them, drawn dashed) are too big for one family's patta, so they are probably community claims or mapping errors and are not used. A patch with half or more of its area on the other parcels is legal cultivation, so it is shown in green and left out of the encroachment counts. Patches with a smaller overlap stay in the list, marked "part RoFR".</p>
 </div>
 <div>
 <p><b>Removed as false alarms:</b> village enclosures (ENCL), Krishna and reservoir water and shoreline, and changes in areas that are mostly farmland already, where crop rotation fools the test.</p>
 <p><b>Confidence.</b> High: a clear drop inside mostly intact forest. Medium: at the forest edge or near fields, where a field left fallow can look like a clearing.</p>
-<p><b>Not covered.</b> Clearings that already existed before 2018 cannot be told apart from natural grassland and rock on the plateau with this imagery, so they are not marked. A strip west of about 78.18°E (under 1% of the compartments) lies outside the two Sentinel-2 tiles used. Patches under 0.4 ha, thinning under canopy, and new structures smaller than a pixel will be missed.</p>
+<p><b>Not covered by the change check.</b> Clearings that already existed before 2018 are not change, so the 2018 to 2026 check cannot see them. They are shown separately in yellow as existing cultivation, from the ESA WorldCover 2021 land-cover map. A strip west of about 78.18°E (under 1% of the compartments) lies outside the two Sentinel-2 tiles used. Patches under 0.4 ha, thinning under canopy, and new structures smaller than a pixel will be missed.</p>
 <p class="note">Boundaries: the range, section, beat and compartment KML layers supplied by ATR. Imagery: Copernicus Sentinel-2 data, via the AWS open data archive.</p>
 </div>
 </div>
@@ -186,7 +240,7 @@ function drawPatches(){
 function bLayer(key){
   if(layers[key]) return layers[key];
   let fc,st,lab;
-  if(key==='rofr') return layers[key]=L.geoJSON(R,{style:{color:'#4cd964',weight:1.2,fillColor:'#4cd964',fillOpacity:.25},onEachFeature:(f,ly)=>ly.bindPopup(`<b>RoFR patta land</b><br>Granted ${esc(f.properties.year)} · ${esc(f.properties.ha)} ha`)});
+  if(key==='rofr') return layers[key]=L.geoJSON(R,{style:f=>f.properties.big?{color:'#4cd964',weight:2,dashArray:'6 5',fillOpacity:0}:{color:'#4cd964',weight:1.2,fillColor:'#4cd964',fillOpacity:.25},onEachFeature:(f,ly)=>ly.bindPopup(f.properties.big?`<b>Large RoFR parcel, ${esc(f.properties.ha)} ha</b> (${esc(f.properties.year)} list)<br>Too big for one family's patta (the limit is 4 ha), so this is probably a community claim or a mapping error. It is not used to clear patches; please check it.`:`<b>RoFR patta land</b><br>Granted ${esc(f.properties.year)} · ${esc(f.properties.ha)} ha`)});
   if(key==='encl'){fc={type:'FeatureCollection',features:B.compt.features.filter(f=>f.properties.R_BLOCK==='ENCL')};st={color:'#9ad0ff',weight:1.5,dashArray:'4 3',fillColor:'#9ad0ff',fillOpacity:.15};}
   else if(key==='compt'){fc={type:'FeatureCollection',features:B.compt.features.filter(f=>f.properties.R_BLOCK!=='ENCL')};st={color:'#b8f5b0',weight:.7,fillOpacity:0};}
   else if(key==='beat'){fc=B.beat;st={color:'#ffe08a',weight:1,fillOpacity:0};}
@@ -223,6 +277,68 @@ document.getElementById('copyKml').onclick=()=>{const a=rows();const col={older:
   const polys=g=>(g.type==='Polygon'?[g.coordinates]:g.coordinates).map(pg=>`<Polygon><outerBoundaryIs><LinearRing><coordinates>${ring(pg[0])}</coordinates></LinearRing></outerBoundaryIs></Polygon>`).join('');
   const k=`<?xml version="1.0" encoding="UTF-8"?>\n<kml xmlns="http://www.opengis.net/kml/2.2"><Document><name>ATR clearing candidates</name>${['older','middle','recent','rofr'].map(c=>`<Style id="${c}"><LineStyle><color>${col[c]}</color><width>2</width></LineStyle><PolyStyle><color>99${col[c].slice(2)}</color></PolyStyle></Style>`).join('')}${a.map(p=>`<Placemark><name>${esc(p.id)} (${p.year})</name><description>${esc(`${p.rofr?'On RoFR patta land, ':''}${p.cls}, ${p.area} ha${p.rofr_frac>0&&!p.rofr?`, ${rofrNote(p)}`:''}, compt ${p.compt}, ${p.beat} beat, ${p.section} section, ${p.range} range, ${p.conf} confidence`)}</description><styleUrl>#${K(p)}</styleUrl><MultiGeometry><Point><coordinates>${p.lon},${p.lat}</coordinates></Point>${polys(p.geom)}</MultiGeometry></Placemark>`).join('')}</Document></kml>`;
   copy(k,`Copied KML for ${a.length} patches. Paste into a text file named clearings.kml and open it in Google Earth.`)};
+const alertLayer=L.layerGroup().addTo(map);const aMarkers={};
+const aLbl=a=>a.status==='rofr'?'On RoFR patta land':a.new?'NEW this week':a.status==='new'?'Not yet confirmed':'Confirmed';
+const aPart=a=>!a.rofr&&a.rofr_frac>0?` (part RoFR ${Math.round(a.rofr_frac*100)}%)`:'';
+const fmtD=d=>d?new Date(d+'T00:00:00').toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'}):'';
+function aPopup(a){return `<div class="pop"><b>${esc(a.id)}</b> · <span class="st ${esc(a.status)}">${esc(aLbl(a))}</span>${esc(aPart(a))}<br>${a.rofr?`<b style="color:var(--rofr)">${Math.round(a.rofr_frac*100)}% on RoFR patta land (granted ${esc((a.rofr_years||[]).join(', '))}), not encroachment</b><br>`:''}
+  Weekly alert, first seen ${esc(fmtD(a.first_seen))} · ${a.area} ha<br>Compt <b>${esc(a.compt)}</b> · ${esc(a.beat)} beat · ${esc(a.section)} section · ${esc(a.range)} range
+  <div class="imgs">${a.before?`<div><img src="enc/alerts/${esc(a.id)}_before.jpg" alt="Before"><div class="cap">${esc(a.before)}</div></div>`:''}${a.after?`<div><img src="enc/alerts/${esc(a.id)}_after.jpg" alt="After"><div class="cap">${esc(a.after)}</div></div>`:''}</div>
+  ${a.lat}, ${a.lon} · <a href="https://maps.google.com/?q=${a.lat},${a.lon}&t=k" target="_blank" rel="noopener">Open in Google Maps</a></div>`}
+function showAlertsOnMap(list){const pts=list.map(a=>[a.lat,a.lon]);document.getElementById('mapsec').scrollIntoView({behavior:'smooth'});
+  if(pts.length===1)map.setView(pts[0],16);else if(pts.length)map.fitBounds(pts,{padding:[60,60],maxZoom:15});
+  if(pts.length===1)setTimeout(()=>aMarkers[list[0].id].openPopup(),500);}
+function weekly(W){
+  const ALL=W.alerts||[],A=ALL.filter(a=>a.status!=='pending'),np_=ALL.length-A.length,nw=A.filter(a=>a.new&&!a.rofr),run=(W.runs||[])[0]||{};
+  alertLayer.clearLayers();
+  for(const a of A){const poly=L.geoJSON(a.geom,{pane:'patches',style:{color:'#fff',weight:2,fillColor:a.rofr?'#2e9d4a':'#d6008f',fillOpacity:.7}});
+    const m=L.marker([a.lat,a.lon],{pane:'patches',icon:L.divIcon({className:'',html:`<div class="pulse ${a.rofr?'rofr':a.new?'':'old'}"></div>`,iconSize:[22,22],iconAnchor:[11,11]}),title:a.id});
+    aMarkers[a.id]=L.featureGroup([poly,m]).bindPopup(()=>aPopup(a),{maxWidth:320}).addTo(alertLayer);}
+  document.getElementById('showAlerts').onchange=e=>e.target.checked?alertLayer.addTo(map):map.removeLayer(alertLayer);
+  const bar=document.getElementById('alertBar'),txt=document.getElementById('alertTxt'),go=document.getElementById('alertGo');
+  const seen=run.checked_pct!=null?` ${run.checked_pct}% of the forest could be seen through cloud.`:'';
+  if(nw.length){bar.className='hot';txt.textContent=`⚠ ${nw.length} new possible encroachment${nw.length>1?'s':''} this week (image of ${fmtD(run.image_date)}, ${nw.reduce((t,a)=>t+a.area,0).toFixed(1)} ha). Check on the ground.`;go.onclick=()=>showAlertsOnMap(nw);
+    const key='atr-alert-seen-'+(run.image_date||W.updated);
+    let dismissed=false;try{dismissed=localStorage.getItem(key)==='1'}catch(e){}
+    if(!dismissed){const d=document.getElementById('alertDlg');document.getElementById('dlgH').textContent=`${nw.length} new possible encroachment${nw.length>1?'s':''}`;
+      document.getElementById('dlgP').textContent=nw.map(a=>`${a.id}: ${a.area} ha in compt ${a.compt}, ${a.beat} beat, ${a.range} range`).join(' · ');
+      const close=()=>{d.close();try{localStorage.setItem(key,'1')}catch(e){}};
+      document.getElementById('dlgGo').onclick=()=>{close();showAlertsOnMap(nw)};document.getElementById('dlgClose').onclick=close;d.showModal();}}
+  else{bar.className='quiet';go.onclick=()=>document.getElementById('weekly').scrollIntoView({behavior:'smooth'});go.textContent='Details';
+    txt.textContent=run.result==='no_clear_image'?`Weekly check ${fmtD(run.date)}: no clear satellite image this week (cloud), so nothing could be checked.`:
+      run.result==='ok'?`Weekly check ${fmtD(run.date)}: no new clearings found in the image of ${fmtD(run.image_date)}.${seen}`:`Weekly check ${fmtD(run.date)}: could not run this week.`;}
+  const open=A.slice().sort((x,y)=>(y.first_seen||'').localeCompare(x.first_seen||''));
+  const nr=A.filter(a=>a.rofr).length;
+  document.getElementById('weeklyNote').textContent=`${A.length-nr} weekly alert${A.length-nr===1?'':'s'} open (${nw.length} new this week)${nr?`, plus ${nr} on RoFR patta land (green)`:''}. ${np_?` ${np_} more spot${np_>1?'s were':' was'} bare in only one clear image so far; ${np_>1?'they':'it'} will raise an alarm only if still bare at the next clear look.`:''} Every new patch is checked against the RoFR patta parcels automatically. Last check ${fmtD(W.updated)}; next check Monday morning.${seen}`;
+  document.getElementById('wbody').innerHTML=open.length?open.map(a=>`<tr data-id="${esc(a.id)}"><td><b>${esc(a.id)}</b></td><td><span class="st ${esc(a.status)}">${esc(aLbl(a))}</span>${esc(aPart(a))}</td><td>${esc(fmtD(a.first_seen))}</td><td class="hide-s"><div class="thumbs">${a.before?`<img loading="lazy" src="enc/alerts/${esc(a.id)}_before.jpg" alt="before">`:''}${a.after?`<img loading="lazy" src="enc/alerts/${esc(a.id)}_after.jpg" alt="after">`:''}</div></td><td class="n">${a.area.toFixed(2)}</td><td>${esc(a.range)}</td><td>${esc(a.section)}</td><td>${esc(a.beat)}</td><td class="n">${esc(a.compt)}</td><td class="n">${a.lat}, ${a.lon}</td></tr>`).join(''):'<tr><td colspan="10">No open alerts.</td></tr>';
+  document.querySelectorAll('#wbody tr[data-id]').forEach(tr=>tr.onclick=()=>showAlertsOnMap([A.find(a=>a.id===tr.dataset.id)]));
+  document.getElementById('runLog').textContent='Recent checks: '+(W.runs||[]).slice(0,8).map(x=>`${fmtD(x.date)}: ${x.result==='ok'?`${x.new_alerts} new${x.rofr_alerts?`, ${x.rofr_alerts} on RoFR`:''}, ${x.checked_pct}% seen`:x.result==='no_clear_image'?'cloudy, no clear image':'not run'}`).join(' · ');
+}
+const cultLayer=L.layerGroup().addTo(map);let CU=[];const cMarks={};
+const CK={crop:['Field','#ffd400'],built:['Built-up','#00bcd4']};
+function cRows(){const r=document.getElementById('cRange').value,k=document.getElementById('cKind').value,n=document.getElementById('cRofr').value;
+  return CU.filter(c=>(!r||c.range===r)&&(!k||c.kind===k)&&(!n||(n==='yes')===c.next_to_rofr));}
+function cult(list){CU=list;
+  const l=L.geoJSON({type:'FeatureCollection',features:CU.map(c=>({type:'Feature',properties:c,geometry:c.geom}))},{style:f=>({color:CK[f.properties.kind][1],weight:1.2,fillColor:CK[f.properties.kind][1],fillOpacity:.3}),
+    onEachFeature:(f,ly)=>{const c=f.properties;cMarks[c.id]=ly;ly.bindPopup(`<b>${esc(c.id)}</b> · existing ${c.kind==='crop'?'field':'built-up area'}, ${c.area} ha<br>Compt <b>${esc(c.compt)}</b> · ${esc(c.beat)} beat · ${esc(c.section)} section · ${esc(c.range)} range<br>${c.next_to_rofr?'<b style="color:var(--rofr)">Touches an RoFR patta parcel</b><br>':''}Already present in 2021 land cover (ESA WorldCover)<br>${c.lat}, ${c.lon} · <a href="https://maps.google.com/?q=${c.lat},${c.lon}&t=k" target="_blank" rel="noopener">Open in Google Maps</a>`)}});
+  cultLayer.clearLayers();l.addTo(cultLayer);
+  document.getElementById('showCult').onchange=e=>e.target.checked?cultLayer.addTo(map):map.removeLayer(cultLayer);
+  const rs=[...new Set(CU.map(c=>c.range).filter(Boolean))].sort();
+  document.getElementById('cRange').insertAdjacentHTML('beforeend',rs.map(r=>`<option>${esc(r)}</option>`).join(''));
+  ['cRange','cKind','cRofr'].forEach(i=>document.getElementById(i).onchange=cList);cList();}
+function cList(){const a=cRows(),tot=a.reduce((t,c)=>t+c.area,0),all=CU.reduce((t,c)=>t+c.area,0);
+  document.getElementById('cultNote').textContent=`${CU.length} areas, ${all.toFixed(0)} ha in all. Shown: ${a.length} areas, ${tot.toFixed(1)} ha (${a.filter(c=>!c.next_to_rofr).length} not touching any RoFR parcel). Tap a row to find it on the map.`;
+  const top=a.slice(0,300);
+  document.getElementById('cbody').innerHTML=top.map(c=>`<tr data-id="${esc(c.id)}"><td><b>${esc(c.id)}</b></td><td><span class="dot" style="background:${CK[c.kind][1]}"></span>${CK[c.kind][0]}</td><td class="n">${c.area.toFixed(2)}</td><td>${esc(c.range)}</td><td>${esc(c.section)}</td><td>${esc(c.beat)}</td><td class="n">${esc(c.compt)}</td><td>${c.next_to_rofr?'Yes':'No'}</td><td class="n">${c.lat}, ${c.lon}</td></tr>`).join('');
+  document.getElementById('cMore').textContent=a.length>300?`Showing the 300 largest. Use Copy list for all ${a.length}.`:'';
+  document.querySelectorAll('#cbody tr').forEach(tr=>tr.onclick=()=>{const c=CU.find(x=>x.id===tr.dataset.id);document.getElementById('mapsec').scrollIntoView({behavior:'smooth'});map.setView([c.lat,c.lon],16);setTimeout(()=>cMarks[c.id]&&cMarks[c.id].openPopup([c.lat,c.lon]),400)});}
+document.getElementById('cCsv').onclick=async()=>{const a=cRows();const q=v=>`"${String(v??'').replace(/"/g,'""')}"`;
+  const t=['id,type,area_ha,range,section,beat,compartment,next_to_rofr,latitude,longitude',...a.map(c=>[c.id,c.kind==='crop'?'field':'built-up',c.area,c.range,c.section,c.beat,c.compt,c.next_to_rofr?'yes':'no',c.lat,c.lon].map(q).join(','))].join('\n');
+  const m=document.getElementById('cMsg');try{await navigator.clipboard.writeText(t);m.textContent=`Copied ${a.length} rows. Paste into a spreadsheet.`}catch(e){m.textContent='Copy was blocked by the browser.'}setTimeout(()=>m.textContent='',4000)};
+document.getElementById('cKml').onclick=async()=>{const a=cRows();const ring=r=>r.map(c=>c[0]+','+c[1]).join(' ');
+  const polys=g=>(g.type==='Polygon'?[g.coordinates]:g.coordinates).map(pg=>`<Polygon><outerBoundaryIs><LinearRing><coordinates>${ring(pg[0])}</coordinates></LinearRing></outerBoundaryIs></Polygon>`).join('');
+  const k=`<?xml version="1.0" encoding="UTF-8"?>\n<kml xmlns="http://www.opengis.net/kml/2.2"><Document><name>ATR existing cultivation</name><Style id="crop"><LineStyle><color>ff00d4ff</color><width>2</width></LineStyle><PolyStyle><color>6600d4ff</color></PolyStyle></Style><Style id="built"><LineStyle><color>ffd4bc00</color><width>2</width></LineStyle><PolyStyle><color>66d4bc00</color></PolyStyle></Style>${a.map(c=>`<Placemark><name>${esc(c.id)}</name><description>${esc(`${c.kind==='crop'?'field':'built-up'}, ${c.area} ha, compt ${c.compt}, ${c.beat} beat, ${c.section} section, ${c.range} range${c.next_to_rofr?', touches RoFR parcel':''}`)}</description><styleUrl>#${c.kind}</styleUrl><MultiGeometry>${polys(c.geom)}</MultiGeometry></Placemark>`).join('')}</Document></kml>`;
+  const m=document.getElementById('cMsg');try{await navigator.clipboard.writeText(k);m.textContent=`Copied KML for ${a.length} areas. Paste into a text file named cultivation.kml and open it in Google Earth.`}catch(e){m.textContent='Copy was blocked by the browser.'}setTimeout(()=>m.textContent='',5000)};
 (async()=>{
   try{
     const [p,b]=await Promise.all([fetch('enc/patches.json').then(r=>r.json()),fetch('enc/bounds.json').then(r=>r.json())]);
@@ -234,6 +350,8 @@ document.getElementById('copyKml').onclick=()=>{const a=rows();const col={older:
   document.getElementById('headline').textContent=`Satellite check finds ${nE} possible new clearings inside ATR forest compartments since 2018`;
   ages();syncLayers();drawPatches();renderList();
   fetch('enc/rofr.json').then(r=>r.json()).then(j=>{R=j;syncLayers()}).catch(()=>{});
+  fetch('enc/cultivation.json').then(r=>r.json()).then(cult).catch(()=>{document.getElementById('cultNote').textContent='The cultivation layer could not be loaded.'});
+  fetch('enc/alerts.json',{cache:'no-cache'}).then(r=>r.json()).then(weekly).catch(()=>{document.getElementById('weeklyNote').textContent='No weekly check has run yet.'});
 })();
 }
 </script>
