@@ -15,7 +15,7 @@ def best(tile,season):
     return c[0]
 for season in [int(a) for a in sys.argv[1:]]:
     out=np.zeros((3,H,W),'u1'); used=[]
-    for tile in ['P/KC','Q/KD']:
+    for tile in ['P/KC','Q/KD','P/LC','Q/LD']:
         x=best(tile,season); used.append(x['date']+' '+tile)
         with rasterio.open('/vsicurl/'+B+x['prefix']+'TCI.tif') as s:
             L,Bt,Rt,T=s.bounds; bl=max(L,X0);bb=max(Bt,Y0);br=min(Rt,X1);bt=min(T,Y1)

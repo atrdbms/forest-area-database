@@ -42,20 +42,22 @@ for season in range(2018,2027):
     if os.path.exists(f'ndvi/{season}.npy'): continue
     t0=time.time(); stack=[]
     sel=[]
-    for tile in ['P/KC','Q/KD']:
+    for tile in ['P/KC','Q/KD','P/LC','Q/LD']:
         c=[x for x in sc if x['tile']==tile and x['season']==season and x.get('cc') is not None and (x.get('nd') or 0)<60]
         import datetime
         def dd(x):
             d=datetime.date.fromisoformat(x['date']); t=datetime.date(season,1,15); return abs((d-t).days)
         c=[x for x in c if x['cc']<10]; c.sort(key=dd); sel+=c[:NS]
-    with cf.ThreadPoolExecutor(4) as ex:
-        res=list(ex.map(scene,sel))
     layers=[]
-    for r in res:
-        if r is None: continue
-        nd,r0,c0=r; L=np.full((H,W),np.nan,'f4'); hh=min(nd.shape[0],H-r0); ww=min(nd.shape[1],W-c0); L[r0:r0+hh,c0:c0+ww]=nd[:hh,:ww]; layers.append(L)
-    med=np.nanmedian(np.stack(layers),axis=0)
-    cnt=np.sum(~np.isnan(np.stack(layers)),axis=0)
+    with cf.ThreadPoolExecutor(3) as ex:
+        for r in ex.map(scene,sel):
+            if r is None: continue
+            nd,r0,c0=r; L=np.full((H,W),np.nan,'f2'); hh=min(nd.shape[0],H-r0); ww=min(nd.shape[1],W-c0); L[r0:r0+hh,c0:c0+ww]=nd[:hh,:ww]; layers.append(L); del nd,r
+    med=np.full((H,W),np.nan,'f4'); cnt=np.zeros((H,W),'i2')
+    for a in range(0,H,400):
+        st=np.stack([L[a:a+400] for L in layers]).astype('f4')
+        med[a:a+400]=np.nanmedian(st,axis=0); cnt[a:a+400]=np.sum(~np.isnan(st),axis=0)
+    del layers
     np.save(f'ndvi/{season}.npy',np.where(np.isnan(med),-32768,np.round(med*10000)).astype('i2'))
     print(season,[ (x['tile'],x['date'],x['cc']) for x in sel],'valid',np.mean(cnt>0),'mincnt',np.percentile(cnt,5),round(time.time()-t0),flush=True)
     json.dump(sel,open(f'ndvi/{season}_scenes.json','w'))

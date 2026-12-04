@@ -3,8 +3,9 @@
 Run from the encroachment/ folder:  python pipeline/weekly.py [--date YYYY-MM-DD]
 
 What it does
-  1. Finds Sentinel-2 L2A scenes (tiles 44PKC, 44QKD, public AWS bucket
-     sentinel-cogs) taken since the last run.
+  1. Finds Sentinel-2 L2A scenes (tiles 44PKC, 44QKD, 44PLC, 44QLD, public
+     AWS bucket sentinel-cogs) taken since the last run. The L tiles cover the
+     eastern Nagarjunasagar division.
   2. Builds three greenness (NDVI) pictures on a 20 m grid, each divided by the
      median of the surrounding forest so seasonal leaf fall cancels out:
        now        - the new scenes
@@ -48,7 +49,7 @@ if os.path.exists('/root/.ccr/ca-bundle.crt'):
     os.environ['CURL_CA_BUNDLE'] = '/root/.ccr/ca-bundle.crt'
 
 BUCKET = 'https://sentinel-cogs.s3.us-west-2.amazonaws.com/'
-TILES = ['P/KC', 'Q/KD']
+TILES = ['P/KC', 'Q/KD', 'P/LC', 'Q/LD']
 R = 20                      # grid resolution, m
 PX_HA = R * R / 1e4
 MIN_PX, MAX_PX = 13, 500    # 0.52 ha .. 20 ha
@@ -249,8 +250,11 @@ def chip(scene, geom_utm, fn):
     return True
 
 
-def tile_for(lat):
-    return 'Q/KD' if lat > 16.2 else 'P/KC'
+def tile_for(lat, lon):
+    x, _ = TO_UTM.transform(lon, lat)
+    band, row = ('Q', 'D') if lat > 16.2 else ('P', 'C')
+    col = 'L' if x > 305000 else 'K'     # the K and L tiles meet at easting 300-310 km
+    return f'{band}/{col}{row}'
 
 
 # ---------------------------------------------------------------- main
@@ -372,7 +376,7 @@ def main():
     after_c = sorted([x for x, _, _ in nows], key=lambda x: (x['cc'], -x['date'].toordinal()))
     before_c = sorted(ref_recent, key=lambda x: x['cc']) + sorted(ref_ly, key=lambda x: x['cc'])
     def chips_for(d, geom_utm):
-        t = tile_for(d['lat'])
+        t = tile_for(d['lat'], d['lon'])
         for key, cands, name in [('before', before_c, 'before'), ('after', after_c, 'after')]:
             for sc in sorted(cands, key=lambda x: x['tile'] != t):
                 if chip(sc, geom_utm, f"{CHIPS}/{d['id']}_{name}.jpg"):

@@ -111,7 +111,7 @@ html{scroll-padding-top:calc(var(--pinh,56px) + 10px)}
 <body>
 <header class="band"><div class="wrap">
 <h1 id="headline">Satellite check finds 51 possible new clearings inside ATR forest compartments since 2018</h1>
-<p class="sub">Sentinel-2 imagery from every January, <b>2018 to 2026</b>, compared inside the 516 forest compartments (village enclosures excluded). Each patch is a <b>candidate for ground verification</b>, not a confirmed encroachment.</p>
+<p class="sub">Sentinel-2 imagery from every January, <b>2018 to 2026</b>, compared inside the 619 forest compartments of the Amrabad, Achampet and Nagarjunasagar divisions (village enclosures excluded). Each patch is a <b>candidate for ground verification</b>, not a confirmed encroachment.</p>
 </div></header>
 <div class="topnav">
 <nav aria-label="Sections"><a href="#mapsec">Map</a><a href="#weekly">Weekly alerts</a><a href="#cult">Existing cultivation</a><a href="#list">Verification list</a><a href="#method">How it was found</a><a href="../">Forest area site</a></nav>
@@ -198,8 +198,8 @@ html{scroll-padding-top:calc(var(--pinh,56px) + 10px)}
 <div>
 <p><b>Removed as false alarms:</b> village enclosures (ENCL), Krishna and reservoir water and shoreline, and changes in areas that are mostly farmland already, where crop rotation fools the test.</p>
 <p><b>Confidence.</b> High: a clear drop inside mostly intact forest. Medium: at the forest edge or near fields, where a field left fallow can look like a clearing.</p>
-<p><b>Not covered by the change check.</b> Clearings that already existed before 2018 are not change, so the 2018 to 2026 check cannot see them. They are shown separately in yellow as existing cultivation, from the ESA WorldCover 2021 land-cover map. A strip west of about 78.18°E (under 1% of the compartments) lies outside the two Sentinel-2 tiles used. Patches under 0.4 ha, thinning under canopy, and new structures smaller than a pixel will be missed.</p>
-<p class="note">Boundaries: the range, section, beat and compartment KML layers supplied by ATR. Imagery: Copernicus Sentinel-2 data, via the AWS open data archive.</p>
+<p><b>Not covered by the change check.</b> Clearings that already existed before 2018 are not change, so the 2018 to 2026 check cannot see them. They are shown separately in yellow as existing cultivation, from the ESA WorldCover 2021 land-cover map. A strip west of about 78.18°E (under 1% of the compartments) lies outside the Sentinel-2 tiles used. Patches under 0.4 ha, thinning under canopy, and new structures smaller than a pixel will be missed.</p>
+<p class="note">Boundaries: the range, section, beat and compartment KML layers supplied by ATR. Compartment layer revised December 2026 to add the Nagarjunasagar division. Imagery: Copernicus Sentinel-2 data, via the AWS open data archive.</p>
 </div>
 </div>
 </div></section>
@@ -214,9 +214,9 @@ const rofrNote=p=>p.rofr_frac>0?`${Math.round(p.rofr_frac*100)}% on RoFR patta l
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 // Coordinates with links to open the spot in Google Maps and Google Earth (web on desktop, the Earth app on phones when installed).
 const geoLinks=(lat,lon)=>`${lat}, ${lon}<br>Open in <a href="https://maps.google.com/?q=${lat},${lon}&t=k" target="_blank" rel="noopener">Google Maps</a> · <a href="https://earth.google.com/web/search/${lat},${lon}/@${lat},${lon},0a,1500d,35y,0h,0t,0r" target="_blank" rel="noopener">Google Earth</a>`;
-const BB=[[15.996293,78.090451],[16.825407,79.241773]];
+const BB=[[15.996276,78.090261],[16.827239,79.445162]];
 let P=[],B=null,R=null,show={older:true,middle:true,recent:true,rofr:true};
-const map=L.map('map',{zoomSnap:.5,preferCanvas:false,maxZoom:19}).fitBounds([[16.0,78.1],[16.82,79.24]]);
+const map=L.map('map',{zoomSnap:.5,preferCanvas:false,maxZoom:19}).fitBounds([[16.0,78.1],[16.82,79.44]]);
 map.createPane('patches').style.zIndex=650;
 const bases={hires:L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,maxNativeZoom:18,attribution:'Imagery &copy; Esri, Maxar, Earthstar Geographics'}),2018:L.imageOverlay('enc/base_2018.jpg',BB,{attribution:'Sentinel-2 (Copernicus)'}),2026:L.imageOverlay('enc/base_2026.jpg',BB,{attribution:'Sentinel-2 (Copernicus)'})};
 bases.hires.addTo(map);
