@@ -45,8 +45,8 @@ h2{font:700 clamp(22px,2.6vw,30px)/1.1 "Archivo Narrow",Archivo,sans-serif;margi
 .ctl h3{font:600 14px Archivo,sans-serif;margin:10px 0 4px;color:var(--mute)}
 .ctl h3:first-child{margin-top:0}
 .ctl label{display:flex;gap:8px;align-items:center;min-height:32px;cursor:pointer}
-.seg{display:flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
-.seg button{flex:1;border:0;border-radius:0;background:transparent;color:var(--ink);min-height:40px;font:600 14px Archivo,sans-serif;cursor:pointer}
+.seg{display:flex;flex-wrap:wrap;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.seg button{flex:1 1 50%;border:0;border-radius:0;background:transparent;color:var(--ink);min-height:40px;font:600 14px Archivo,sans-serif;cursor:pointer}
 .seg button[aria-pressed=true]{background:var(--forest2);color:#fff}
 button.b{font:600 15px Archivo,sans-serif;min-height:44px;padding:8px 14px;border-radius:8px;border:1px solid var(--forest2);background:var(--forest2);color:#fff;cursor:pointer}
 button.ghost{background:transparent;color:var(--ink);border-color:var(--line)}
@@ -90,7 +90,8 @@ tbody tr{cursor:pointer}tbody tr:hover{background:var(--panel)}
   <div id="map" role="region" aria-label="Map of candidate clearings"></div>
   <div class="ctl">
     <h3>Background image</h3>
-    <div class="seg" id="baseSeg"><button data-b="2018" aria-pressed="false">Jan 2018</button><button data-b="2026" aria-pressed="true">Jan 2026</button><button data-b="none" aria-pressed="false">None</button></div>
+    <div class="seg" id="baseSeg"><button data-b="hires" aria-pressed="true">Detailed</button><button data-b="none" aria-pressed="false">None</button><button data-b="2018" aria-pressed="false">Jan 2018</button><button data-b="2026" aria-pressed="false">Jan 2026</button></div>
+    <p class="note" style="margin:6px 0 10px;font-size:12px;color:#5b6b60">Detailed: sharp satellite photo (Esri World Imagery, date varies by place). Jan 2018 / Jan 2026: the Sentinel-2 images used for detection, 10 m pixels, so they blur when zoomed in.</p>
     <h3>Boundaries</h3>
     <label><input type="checkbox" data-l="range" checked> Range</label>
     <label><input type="checkbox" data-l="section"> Section</label>
@@ -144,10 +145,10 @@ const LBL={older:'Older, 2020–21',middle:'Middle, 2022–23',recent:'Recent, 2
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const BB=[[15.996293,78.090451],[16.825407,79.241773]];
 let P=[],B=null,show={older:true,middle:true,recent:true};
-const map=L.map('map',{zoomSnap:.5,preferCanvas:false}).fitBounds([[16.0,78.1],[16.82,79.24]]);
+const map=L.map('map',{zoomSnap:.5,preferCanvas:false,maxZoom:19}).fitBounds([[16.0,78.1],[16.82,79.24]]);
 map.createPane('patches').style.zIndex=650;
-const bases={2018:L.imageOverlay('enc/base_2018.jpg',BB),2026:L.imageOverlay('enc/base_2026.jpg',BB)};
-bases[2026].addTo(map);
+const bases={hires:L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,maxNativeZoom:18,attribution:'Imagery &copy; Esri, Maxar, Earthstar Geographics'}),2018:L.imageOverlay('enc/base_2018.jpg',BB,{attribution:'Sentinel-2 (Copernicus)'}),2026:L.imageOverlay('enc/base_2026.jpg',BB,{attribution:'Sentinel-2 (Copernicus)'})};
+bases.hires.addTo(map);
 document.querySelectorAll('#baseSeg button').forEach(b=>b.onclick=()=>{
   document.querySelectorAll('#baseSeg button').forEach(x=>x.setAttribute('aria-pressed',x===b));
   Object.values(bases).forEach(l=>map.removeLayer(l)); if(bases[b.dataset.b]) bases[b.dataset.b].addTo(map).bringToBack();});
