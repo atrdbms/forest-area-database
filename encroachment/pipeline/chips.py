@@ -14,17 +14,18 @@ def cands(tile,season):
     c.sort(key=lambda x:x['cc']+abs((datetime.date.fromisoformat(x['date'])-datetime.date(season,1,15)).days)/20)
     return c
 import sys
-P=[d for d in json.load(open('patches.json')) if d['kind']=='loss' or (d['kind']=='pre' and int(d['id'][1:])<=int(sys.argv[1]) if len(sys.argv)>1 else 0)]
+P=json.load(open(os.environ['CHIP_INPUT'])) if os.environ.get('CHIP_INPUT') else [d for d in json.load(open('patches.json')) if d['kind']=='loss' or (d['kind']=='pre' and int(d['id'][1:])<=int(sys.argv[1]) if len(sys.argv)>1 else 0)]
 os.makedirs('chips',exist_ok=True)
 def one(d):
     g=stf(lambda a,b,z=None:tf.transform(a,b),shape(d['geom'])); x0,y0,x1,y1=g.bounds
     cx,cy=(x0+x1)/2,(y0+y1)/2; half=max(600,(max(x1-x0,y1-y0))/2+300)
     bb=(cx-half,cy-half,cx+half,cy+half)
-    tile='Q/KD' if d['lat']>16.2 else 'P/KC'
+    x_,_=tf.transform(d['lon'],d['lat']); tile=('Q/' if d['lat']>16.2 else 'P/')+('L' if x_>305000 else 'K')+('D' if d['lat']>16.2 else 'C')
+    order=[tile]+[t for t in ['P/KC','Q/KD','P/LC','Q/LD'] if t!=tile]
     for yr in [2018,2026]:
         fn=f"chips/{d['id']}_{yr}.jpg"
         if os.path.exists(fn): continue
-        for x in cands(tile,yr)+cands('Q/KD' if tile=='P/KC' else 'P/KC',yr):
+        for x in [c for t in order for c in cands(t,yr)]:
             try:
                 with rasterio.open('/vsicurl/'+B+x['prefix']+'TCI.tif') as s:
                     w=from_bounds(*bb,s.transform); a=s.read(window=w,out_shape=(3,240,240),boundless=True,fill_value=0)
