@@ -279,6 +279,9 @@ def main():
     for t in TILES:
         since = last.get(t, today - dt.timedelta(days=8))
         new += [x for x in allsc if x['tile'] == t and x['date'] > since]
+    if not new:
+        log('no new Sentinel-2 image since the last check; nothing to do')
+        return
     usable = [x for x in new if x['cc'] < 70]
     run = dict(date=today.isoformat(), scenes=[dict(tile=x['tile'].replace('/', ''), date=x['date'].isoformat(),
                                                    cloud=round(x['cc'])) for x in sorted(new, key=lambda s: s['date'])])
@@ -349,13 +352,16 @@ def main():
     r_rec, r_ly = relative(nd_rec, fm), relative(nd_ly, fm)
     nbare = np.zeros(forest.shape, 'i1'); ngreen = np.zeros(forest.shape, 'i1'); nfire = np.zeros(forest.shape, bool)
     rs = []
-    for x, ndv, red in nows:
-        rr = relative(ndv, fm); rs.append(rr)
-        with np.errstate(invalid='ignore'):
-            bare = (rr <= 0.6) & (ndv <= 0.30) & (ndv >= 0.05)
-            dark = bare & (red < 600)            # charred ground is very dark: fire scar
-            nbare += bare & ~dark; nfire |= dark
-            ngreen += rr > 0.75
+    for day in sorted({x['date'] for x, _, _ in nows}):   # the two tiles overlap: one date = one look
+        b_day = np.zeros(forest.shape, bool); g_day = np.zeros(forest.shape, bool)
+        for x, ndv, red in [n for n in nows if n[0]['date'] == day]:
+            rr = relative(ndv, fm); rs.append(rr)
+            with np.errstate(invalid='ignore'):
+                bare = (rr <= 0.6) & (ndv <= 0.30) & (ndv >= 0.05)
+                dark = bare & (red < 600)            # charred ground is very dark: fire scar
+                b_day |= bare & ~dark; nfire |= dark
+                g_day |= rr > 0.75
+        nbare += b_day; ngreen += g_day
     with np.errstate(all='ignore'):
         r_now = np.nanmedian(np.stack(rs), 0)
     del rs
@@ -396,9 +402,13 @@ def main():
 
     # 5. new candidates: forest in both references, bare now
     with np.errstate(invalid='ignore'):
+        # last year at this season it must have been really green (not dry grass)
         intact = forest & (r_rec >= 0.85) & (r_ly >= 0.85)
         ctx = nd.uniform_filter(intact.astype('f4'), 31)      # share of intact forest within ~300 m
-        base = intact & ~known & ~old & ~fields & (nd_rec >= 0.4) & (ngreen == 0) & (ctx >= 0.3)
+        # a clearing is local; when much of the surrounding forest turned bare at once
+        # (leaf fall, dry grass, a big fire) it is a landscape change, not an encroachment
+        wide = nd.uniform_filter((intact & (nbare > 0)).astype('f4'), 31) / np.maximum(ctx, 1e-3)
+        base = intact & ~known & ~old & ~fields & (nd_rec >= 0.4) & (nd_ly >= 0.42) & (ngreen == 0) & (ctx >= 0.3) & (wide <= 0.08)
     cp = [(p, f['properties']) for p, f in zip(polys, feats)]
     big = 0; found = []
     for status, flag in [('new', base & (nbare >= 2)), ('pending', base & (nbare == 1))]:
