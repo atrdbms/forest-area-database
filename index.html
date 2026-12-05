@@ -104,6 +104,10 @@ html{scroll-padding-top:calc(var(--navh,56px) + 10px)}
 .topnav nav::-webkit-scrollbar{display:none}
 .topnav nav a{flex:none;white-space:nowrap}
 @media(min-width:1000px){.topnav nav{flex-wrap:wrap;max-width:calc(1240px + 2*max(4vw,16px))}}
+.fs-on{position:fixed!important;inset:0!important;z-index:5000!important;width:100vw!important;height:100vh!important;max-width:none!important;margin:0!important;border-radius:0!important;background:var(--bg,#fff)}
+.fs-btn{width:34px;height:34px;font-size:18px;line-height:34px;text-align:center;background:#fff;color:#111;border:0;cursor:pointer;padding:0;min-height:0}
+.fs-btn:hover{background:#f4f4f4}
+#lmap.fs-on{border:0}
 </style>
 </head>
 <body>
@@ -391,6 +395,15 @@ loadLive();
   const map=L.map('lmap',{zoomSnap:.5,maxZoom:19}).fitBounds([[16.0,78.1],[16.92,79.5]]);
   L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,maxNativeZoom:18,attribution:'Imagery &copy; Esri, Maxar, Earthstar Geographics'}).addTo(map);
   map.createPane('hl').style.zIndex=640;
+/* full screen button */
+(function(){const box=document.getElementById('lmap');const FS=L.Control.extend({options:{position:'topleft'},onAdd(){const w=L.DomUtil.create('div','leaflet-bar');const b=L.DomUtil.create('button','fs-btn',w);b.type='button';b.title='Full screen';b.setAttribute('aria-label','Full screen');b.textContent='⛶';
+  L.DomEvent.disableClickPropagation(w);
+  const set=on=>{box.classList.toggle('fs-on',on);document.body.style.overflow=on?'hidden':'';b.textContent=on?'✕':'⛶';b.title=on?'Exit full screen':'Full screen';setTimeout(()=>map.invalidateSize(),200);};
+  b.onclick=()=>{const on=!box.classList.contains('fs-on');set(on);try{if(on&&box.requestFullscreen)box.requestFullscreen().catch(()=>{});else if(!on&&document.fullscreenElement)document.exitFullscreen();}catch(e){}};
+  document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement&&box.classList.contains('fs-on'))set(false)});
+  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&box.classList.contains('fs-on'))set(false)});
+  return w;}});new FS().addTo(map);})();
+
   const hl=L.layerGroup().addTo(map);let B=null;const info=document.getElementById('bInfo');
   fetch('encroachment/enc/bounds.json').then(r=>r.json()).then(j=>{B=j;
     const rl=L.geoJSON(B.range,{interactive:false,style:{color:'#fff',weight:2.2,fillOpacity:0},onEachFeature:(f,l)=>l.bindTooltip(uEsc(f.properties.RANGE),{permanent:true,direction:'center',className:'blab'})}).addTo(map);
