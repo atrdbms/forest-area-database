@@ -78,6 +78,7 @@ td a{color:var(--goldink);font-weight:600}
 button.show{min-height:32px;padding:3px 12px;font-size:14px}
 #lmap{height:min(70vh,620px);border-radius:12px;border:3px solid var(--gold);background:#1b2a22}
 .hl-lab{display:inline-block;transform:translate(-50%,-50%);white-space:nowrap;background:#ffeb00;color:#111;border:2px solid #d50000;border-radius:4px;font:700 14px Archivo,sans-serif;padding:3px 8px;box-shadow:0 2px 6px rgba(0,0,0,.5)}
+.leaflet-control-layers{font:14px Archivo,sans-serif}.leaflet-top.leaflet-right .hl-clear{margin-top:8px}
 .hl-clear{background:#fff;color:#111;border:2px solid #d50000;border-radius:6px;padding:4px 10px;font:600 13px Archivo,sans-serif;cursor:pointer;min-height:0}
 .leaflet-tooltip.blab{background:rgba(0,0,0,.6);color:#fff;border:0;box-shadow:none;font-size:11px;padding:1px 4px}
 #bInfo{margin:10px 0 0;font-size:15px}
@@ -153,7 +154,7 @@ html{scroll-padding-top:calc(var(--navh,56px) + 10px)}
 
 <section class="band" id="bmap"><div class="wrap">
   <h2>Boundary map</h2>
-  <p class="note">Tap a range, section, beat or compartment name in the register below, or its Show button, and it is outlined here in yellow and red on a satellite photo. Boundaries come from the ATR range, section, beat and compartment KML layers.</p>
+  <p class="note">Tap a range, section, beat or compartment name in the register below, or its Show button, and it is outlined here in yellow and red on a satellite photo. Use the box at the top right of the map to turn the range, section, beat, compartment, PA (core) and buffer layers on or off. Boundaries come from the ATR KML layers.</p>
   <div id="lmap" role="region" aria-label="Boundary map"></div>
   <p id="bInfo" role="status"></p>
 </div></section>
@@ -392,9 +393,14 @@ loadLive();
   map.createPane('hl').style.zIndex=640;
   const hl=L.layerGroup().addTo(map);let B=null;const info=document.getElementById('bInfo');
   fetch('encroachment/enc/bounds.json').then(r=>r.json()).then(j=>{B=j;
-    L.geoJSON(B.range,{interactive:false,style:{color:'#fff',weight:2.2,fillOpacity:0},onEachFeature:(f,l)=>l.bindTooltip(uEsc(f.properties.RANGE),{permanent:true,direction:'center',className:'blab'})}).addTo(map);
-    const cl=L.geoJSON(B.compt,{style:{color:'#b8f5b0',weight:.6,fillOpacity:0},onEachFeature:(f,l)=>{const q=f.properties;l.bindPopup(`<b>Compartment ${uEsc(q.R_COMPT)}</b><br>${uEsc(q.R_BEAT)} beat · ${uEsc(q.R_SECTION)} section<br>${uEsc(q.R_RANGE)} range`)}});
-    const sync=()=>map.getZoom()>=11?cl.addTo(map):map.removeLayer(cl);map.on('zoomend',sync);sync();
+    const rl=L.geoJSON(B.range,{interactive:false,style:{color:'#fff',weight:2.2,fillOpacity:0},onEachFeature:(f,l)=>l.bindTooltip(uEsc(f.properties.RANGE),{permanent:true,direction:'center',className:'blab'})}).addTo(map);
+    const sl=L.geoJSON(B.section,{interactive:false,style:{color:'#ffb347',weight:1.6,dashArray:'6 4',fillOpacity:0}});
+    const bl=L.geoJSON(B.beat,{interactive:false,style:{color:'#ffe08a',weight:1,fillOpacity:0}});
+    const cl=L.geoJSON(B.compt,{style:{color:'#b8f5b0',weight:.6,fillOpacity:0},onEachFeature:(f,l)=>{const q=f.properties;l.bindPopup(`<b>Compartment ${uEsc(q.R_COMPT)}</b><br>${uEsc(q.R_BEAT)} beat · ${uEsc(q.R_SECTION)} section<br>${uEsc(q.R_RANGE)} range`)}}).addTo(map);
+    const ctl=L.control.layers(null,{'Range':rl,'Section':sl,'Beat':bl,'Compartment':cl},{collapsed:false,position:'topright'}).addTo(map);
+    fetch('encroachment/enc/zones.json').then(r=>r.json()).then(z=>{
+      ctl.addOverlay(L.geoJSON(z.pa,{interactive:false,style:{color:'#ff3d00',weight:3,dashArray:'10 6',fillColor:'#ff3d00',fillOpacity:.08}}).addTo(map),'<span style="color:#ff3d00;font-weight:700">━ ━</span> PA (core) boundary');
+      ctl.addOverlay(L.geoJSON(z.buffer,{interactive:false,style:{color:'#00e5ff',weight:3,dashArray:'4 5',fillColor:'#00e5ff',fillOpacity:.12}}).addTo(map),'<span style="color:#00a5c0;font-weight:700">┅┅</span> Buffer boundary');}).catch(()=>{});
     if(pending){highlight(...pending);pending=null;}}).catch(()=>{info.textContent='The boundary file could not be loaded.'});
   let pending=null;
   const norm=x=>String(x??'').toLowerCase().replace(/[^a-z0-9]/g,'');const eq=(a,b)=>norm(a)===norm(b);

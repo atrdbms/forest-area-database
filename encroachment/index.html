@@ -137,6 +137,8 @@ html{scroll-padding-top:calc(var(--pinh,56px) + 10px)}
     <label><input type="checkbox" data-l="beat"> Beat</label>
     <label><input type="checkbox" data-l="compt" checked> Compartment</label>
     <label><input type="checkbox" data-l="encl" checked> Village enclosures</label>
+    <label><input type="checkbox" data-l="pa" checked> <span style="color:#ff3d00;font-weight:700">PA (core) boundary</span></label>
+    <label><input type="checkbox" data-l="buffer" checked> <span style="color:#00a5c0;font-weight:700">Buffer boundary</span></label>
     <label><input type="checkbox" data-l="rofr" checked> RoFR patta lands</label>
     <label><input type="checkbox" id="showCult" checked> <span class="dot" style="background:var(--crop)"></span>Existing cultivation</label>
     <label><input type="checkbox" id="showAlerts" checked> <span style="color:var(--alert);font-weight:700">Weekly alerts</span></label>
@@ -219,7 +221,7 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 // Coordinates with links to open the spot in Google Maps and Google Earth (web on desktop, the Earth app on phones when installed).
 const geoLinks=(lat,lon)=>`${lat}, ${lon}<br>Open in <a href="https://maps.google.com/?q=${lat},${lon}&t=k" target="_blank" rel="noopener">Google Maps</a> · <a href="https://earth.google.com/web/search/${lat},${lon}/@${lat},${lon},0a,1500d,35y,0h,0t,0r" target="_blank" rel="noopener">Google Earth</a>`;
 const BB=[[15.996276,78.090261],[16.827239,79.445162]];
-let P=[],B=null,R=null,show={older:true,middle:true,recent:true,rofr:true};
+let P=[],B=null,R=null,Z=null,show={older:true,middle:true,recent:true,rofr:true};
 const map=L.map('map',{zoomSnap:.5,preferCanvas:false,maxZoom:19}).fitBounds([[16.0,78.1],[16.82,79.44]]);
 map.createPane('patches').style.zIndex=650;
 const bases={hires:L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,maxNativeZoom:18,attribution:'Imagery &copy; Esri, Maxar, Earthstar Geographics'}),2018:L.imageOverlay('enc/base_2018.jpg',BB,{attribution:'Sentinel-2 (Copernicus)'}),2026:L.imageOverlay('enc/base_2026.jpg',BB,{attribution:'Sentinel-2 (Copernicus)'})};
@@ -295,6 +297,7 @@ function drawPatches(){
 function bLayer(key){
   if(layers[key]) return layers[key];
   let fc,st,lab;
+  if(key==='pa'||key==='buffer') return layers[key]=L.geoJSON(Z[key],{interactive:false,style:key==='pa'?{color:'#ff3d00',weight:3,dashArray:'10 6',fillColor:'#ff3d00',fillOpacity:.08}:{color:'#00e5ff',weight:3,dashArray:'4 5',fillColor:'#00e5ff',fillOpacity:.12}});
   if(key==='rofr') return layers[key]=L.geoJSON({type:'FeatureCollection',features:R.features.filter(f=>!f.properties.big)},{style:f=>f.properties.big?{color:'#4cd964',weight:2,dashArray:'6 5',fillOpacity:0}:{color:'#4cd964',weight:1.2,fillColor:'#4cd964',fillOpacity:.25},onEachFeature:(f,ly)=>ly.bindPopup(f.properties.big?`<b>Large RoFR parcel, ${esc(f.properties.ha)} ha</b> (${esc(f.properties.year)} list)<br>Too big for one family's patta (the limit is 4 ha), so this is probably a community claim or a mapping error. It is not used to clear patches; please check it.`:`<b>RoFR patta land</b><br>Granted ${esc(f.properties.year)} · ${esc(f.properties.ha)} ha`)});
   if(key==='encl'){fc={type:'FeatureCollection',features:B.compt.features.filter(f=>f.properties.R_BLOCK==='ENCL')};st={color:'#9ad0ff',weight:1.5,dashArray:'4 3',fillColor:'#9ad0ff',fillOpacity:.15};}
   else if(key==='compt'){fc={type:'FeatureCollection',features:B.compt.features.filter(f=>f.properties.R_BLOCK!=='ENCL')};st={color:'#b8f5b0',weight:.7,fillOpacity:0};}
@@ -306,7 +309,7 @@ function bLayer(key){
     if(key==='encl') ly.bindPopup('Village enclosure (not forest, excluded from the check)');
     if(key==='range') ly.bindTooltip(esc(q.RANGE),{permanent:true,direction:'center',className:'lab'});}});
   return layers[key]=l;}
-function syncLayers(){document.querySelectorAll('[data-l]').forEach(cb=>{if(cb.dataset.l==='rofr'&&!R)return;const l=bLayer(cb.dataset.l);cb.checked?l.addTo(map):map.removeLayer(l)});patchLayer.eachLayer(l=>l.bringToFront&&l.bringToFront());}
+function syncLayers(){document.querySelectorAll('[data-l]').forEach(cb=>{if(cb.dataset.l==='rofr'&&!R)return;if((cb.dataset.l==='pa'||cb.dataset.l==='buffer')&&!Z)return;const l=bLayer(cb.dataset.l);cb.checked?l.addTo(map):map.removeLayer(l)});patchLayer.eachLayer(l=>l.bringToFront&&l.bringToFront());}
 document.querySelectorAll('[data-l]').forEach(cb=>cb.onchange=syncLayers);
 document.getElementById('conf').onchange=()=>{drawPatches();renderList()};
 function ages(){
@@ -404,6 +407,7 @@ document.getElementById('cKml').onclick=async()=>{const a=cRows();const ring=r=>
   const nE=P.filter(p=>!p.rofr).length;
   document.getElementById('headline').textContent=`Satellite check finds ${nE} possible new clearings inside ATR forest compartments since 2018`;
   ages();syncLayers();drawPatches();renderList();
+  fetch('enc/zones.json').then(r=>r.json()).then(j=>{Z=j;syncLayers()}).catch(()=>{});
   fetch('enc/rofr.json').then(r=>r.json()).then(j=>{R=j;syncLayers()}).catch(()=>{});
   fetch('enc/cultivation.json').then(r=>r.json()).then(cult).catch(()=>{document.getElementById('cultNote').textContent='The cultivation layer could not be loaded.'});
   fetch('enc/alerts.json',{cache:'no-cache'}).then(r=>r.json()).then(weekly).catch(()=>{document.getElementById('weeklyNote').textContent='No weekly check has run yet.'});
