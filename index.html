@@ -158,7 +158,7 @@ html{scroll-padding-top:calc(var(--navh,56px) + 10px)}
 
 <section class="band" id="bmap"><div class="wrap">
   <h2>Boundary map</h2>
-  <p class="note">Tap a range, section, beat or compartment name in the register below, or its Show button, and it is outlined here in yellow and red on a satellite photo. Use the box at the top right of the map to turn the range, section, beat, compartment, PA (core) and buffer layers on or off. Boundaries come from the ATR KML layers.</p>
+  <p class="note">Tap a range, section, beat, reserve forest or compartment name in the register below, or its Show button, and it is outlined here in yellow and red on a satellite photo. Clicking a pink Reserve Forest boundary line on the map outlines that block too. Use the box at the top right of the map to turn the range, section, beat, compartment, RF block, PA (core) and buffer layers on or off. Boundaries come from the ATR KML layers and the RF Blocks KML.</p>
   <div id="lmap" role="region" aria-label="Boundary map"></div>
   <p id="bInfo" role="status"></p>
 </div></section>
@@ -197,7 +197,7 @@ html{scroll-padding-top:calc(var(--navh,56px) + 10px)}
 <script>
 /* helpers for the clickable range / section / beat / compartment cells (used by the register) */
 const uEsc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-function uData(r){return `data-r="${uEsc(r.range)}" data-s="${uEsc(r.sec)}" data-b="${uEsc(r.beat)}" data-c="${uEsc(r.cn)}"`;}
+function uData(r){return `data-r="${uEsc(r.range)}" data-s="${uEsc(r.sec)}" data-b="${uEsc(r.beat)}" data-c="${uEsc(r.cn)}" data-f="${uEsc(r.rf)}"`;}
 function uCell(lv,v,r,cls=''){return `<td${cls}>${v?`<button type="button" class="unit" data-lv="${lv}" ${uData(r)}>${uEsc(v)}</button>`:''}</td>`;}
 </script>
 <script>
@@ -329,10 +329,10 @@ function drawTable(rows){
   $("thead").innerHTML=COLS.map(([k,l,n])=>`<th ${n?"data-n":""} data-s="${k}" scope="col">${l}${k===sortK?`<span class="ar"> ${sortD>0?"▲":"▼"}</span>`:""}</th>`).join("");
   const sl=sorted.slice(page*PER,page*PER+PER);
   $("tbody").innerHTML=sl.length?sl.map(r=>{const q=encodeURIComponent(`${r.beat}, ${r.range}, Telangana, India`);
-    return `<tr class="${mismatch(r)?"warn":""}"><td class="n">${esc(r.id)}</td><td>${esc(r.div)}</td>${uCell("range",r.range,r)}${uCell("section",r.sec,r)}${uCell("beat",r.beat,r)}<td>${esc(r.rf)}</td>${uCell("compt",r.cn,r,' class="n"')}<td class="n">${esc(ha(r.tot))}</td><td class="n">${r.pa?esc(ha(r.pa)):"–"}</td><td class="n">${r.buf?esc(ha(r.buf)):"–"}</td><td class="n">${r.out?esc(ha(r.out)):"–"}</td><td><button type="button" class="show unit" data-lv="compt" ${uData(r)}>Show</button></td></tr>`}).join(""):`<tr><td colspan="12" class="empty">No compartments match these filters.</td></tr>`;
+    return `<tr class="${mismatch(r)?"warn":""}"><td class="n">${esc(r.id)}</td><td>${esc(r.div)}</td>${uCell("range",r.range,r)}${uCell("section",r.sec,r)}${uCell("beat",r.beat,r)}${r.rf==="(blank)"||r.rf==="Nil"?`<td>${esc(r.rf)}</td>`:uCell("rf",r.rf,r)}${uCell("compt",r.cn,r,' class="n"')}<td class="n">${esc(ha(r.tot))}</td><td class="n">${r.pa?esc(ha(r.pa)):"–"}</td><td class="n">${r.buf?esc(ha(r.buf)):"–"}</td><td class="n">${r.out?esc(ha(r.out)):"–"}</td><td><button type="button" class="show unit" data-lv="compt" ${uData(r)}>Show</button></td></tr>`}).join(""):`<tr><td colspan="12" class="empty">No compartments match these filters.</td></tr>`;
   $("pinfo").textContent=`Page ${page+1} of ${pages} · ${sorted.length} rows`;
   $("prev").disabled=page<=0;$("next").disabled=page>=pages-1;
-  $("regNote").textContent=`Click a heading to sort. Tap a range, section, beat or compartment, or Show, to outline it on the boundary map. Totals for these ${rows.length} rows: ${fmt(sum(rows,"tot"),2)} ha.`;
+  $("regNote").textContent=`Click a heading to sort. Tap a range, section, beat, reserve forest or compartment, or Show, to outline it on the boundary map. Totals for these ${rows.length} rows: ${fmt(sum(rows,"tot"),2)} ha.`;
   window.__sorted=sorted;
 }
 
@@ -393,7 +393,9 @@ loadLive();
 (function(){
   if(!window.L)return;
   const map=L.map('lmap',{zoomSnap:.5,maxZoom:19}).fitBounds([[16.0,78.1],[16.92,79.5]]);
-  L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,maxNativeZoom:18,attribution:'Imagery &copy; Esri, Maxar, Earthstar Geographics'}).addTo(map);
+  const BASES={'Esri satellite':L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,maxNativeZoom:18,attribution:'Imagery &copy; Esri, Maxar, Earthstar Geographics'}).addTo(map),
+    'Google Satellite':L.tileLayer('https://mt{s}.google.com/vt/lyrs=s&x={x}&y={y}&z={z}',{subdomains:'0123',maxZoom:19,attribution:'Imagery &copy; Google'}),
+    'Google Satellite + labels':L.tileLayer('https://mt{s}.google.com/vt/lyrs=y&x={x}&y={y}&z={z}',{subdomains:'0123',maxZoom:19,attribution:'Map data &amp; imagery &copy; Google'})};
   map.createPane('hl').style.zIndex=640;
 /* full screen button */
 (function(){const box=document.getElementById('lmap');const FS=L.Control.extend({options:{position:'topleft'},onAdd(){const w=L.DomUtil.create('div','leaflet-bar');const b=L.DomUtil.create('button','fs-btn',w);b.type='button';b.title='Full screen';b.setAttribute('aria-label','Full screen');b.textContent='⛶';
@@ -410,14 +412,30 @@ loadLive();
     const sl=L.geoJSON(B.section,{interactive:false,style:{color:'#ffb347',weight:1.6,dashArray:'6 4',fillOpacity:0}});
     const bl=L.geoJSON(B.beat,{interactive:false,style:{color:'#ffe08a',weight:1,fillOpacity:0}});
     const cl=L.geoJSON(B.compt,{style:{color:'#b8f5b0',weight:.6,fillOpacity:0},onEachFeature:(f,l)=>{const q=f.properties;l.bindPopup(`<b>Compartment ${uEsc(q.R_COMPT)}</b><br>${uEsc(q.R_BEAT)} beat · ${uEsc(q.R_SECTION)} section<br>${uEsc(q.R_RANGE)} range`)}}).addTo(map);
-    const ctl=L.control.layers(null,{'Range':rl,'Section':sl,'Beat':bl,'Compartment':cl},{collapsed:false,position:'topright'}).addTo(map);
+    const ctl=L.control.layers(BASES,{'Range':rl,'Section':sl,'Beat':bl,'Compartment':cl},{collapsed:false,position:'topright'}).addTo(map);
     fetch('encroachment/enc/zones.json').then(r=>r.json()).then(z=>{
       ctl.addOverlay(L.geoJSON(z.pa,{interactive:false,style:{color:'#ff3d00',weight:3,dashArray:'10 6',fillColor:'#ff3d00',fillOpacity:.08}}).addTo(map),'<span style="color:#ff3d00;font-weight:700">━ ━</span> PA (core) boundary');
       ctl.addOverlay(L.geoJSON(z.buffer,{interactive:false,style:{color:'#00e5ff',weight:3,dashArray:'4 5',fillColor:'#00e5ff',fillOpacity:.12}}).addTo(map),'<span style="color:#00a5c0;font-weight:700">┅┅</span> Buffer boundary');}).catch(()=>{});
-    if(pending){highlight(...pending);pending=null;}}).catch(()=>{info.textContent='The boundary file could not be loaded.'});
-  let pending=null;
+    fetch('rf-blocks/blocks.json').then(r=>r.json()).then(j=>{RB=j;
+      const rfl=L.geoJSON(RB,{style:{color:'#ff4fd8',weight:2.6,opacity:.95,fill:false},onEachFeature:(f,l)=>{const q=f.properties;
+        l.bindTooltip(uEsc(q.name),{sticky:true,className:'blab'});
+        l.on('click',e=>{L.DomEvent.stopPropagation(e);highlight('rf',{f:q.name,fid:q.fid},true)});}}).addTo(map);
+      ctl.addOverlay(rfl,'<span style="color:#d63ab8;font-weight:700">━━</span> Reserve Forest (RF) block');
+      if(pending&&pending[0]==='rf'){highlight(...pending);pending=null;}}).catch(()=>{});
+    if(pending&&pending[0]!=='rf'){highlight(...pending);pending=null;}}).catch(()=>{info.textContent='The boundary file could not be loaded.'});
+  let pending=null,RB=null;
+  /* register RF names that are spelt differently in the Blocks KMZ */
+  const RF_ALIAS={bhirapur:['bharapurrf'],sirsangandla:['sirsabgadlarf'],thippareddypally:['tippareddypally'],kalakonda:['kalkunda'],
+    nidugul:['nidigal'],nellikalext:['nelikalext'],rayawaram:['rajavaram'],rajawaram:['rajavaram'],kannapur:['khannapur'],
+    azamapur:['azmapuri','azmapurii'],narsaipallyyetham:['narsaipalli','yetham']};
+  function findRF(u){const fs=RB.features;
+    if(u.fid!=null)return {f:fs.filter(x=>x.properties.fid===u.fid),name:`${u.f} RF`};
+    const k=norm(u.f),keys=RF_ALIAS[k]||[k];
+    let f=fs.filter(x=>keys.includes(norm(x.properties.name))||keys.includes(norm(x.properties.name).replace(/rf$/,'')));
+    return {f,name:`${u.f} RF`};}
   const norm=x=>String(x??'').toLowerCase().replace(/[^a-z0-9]/g,'');const eq=(a,b)=>norm(a)===norm(b);
   function find(lv,u){
+    if(lv==='rf')return findRF(u);
     const cp=B.compt.features;let f=[];
     if(lv==='range'){f=B.range.features.filter(x=>eq(x.properties.RANGE,u.r));if(!f.length)f=cp.filter(x=>eq(x.properties.R_RANGE,u.r));return {f,name:`${u.r} range`};}
     if(lv==='section'){f=B.section.features.filter(x=>eq(x.properties.SECTION,u.s)&&eq(x.properties.RANGE,u.r));if(!f.length)f=B.section.features.filter(x=>eq(x.properties.SECTION,u.s));
@@ -434,11 +452,11 @@ loadLive();
     const g=find('beat',u);return {f:g.f,name:`Compartment ${u.c} is not in the boundary file · showing ${g.name.includes('not in')?g.name.split('showing ')[1]:u.b+' beat'}`};}
   const Clr=L.Control.extend({options:{position:'topright'},onAdd(){const b=L.DomUtil.create('button','hl-clear');b.type='button';b.textContent='✕ Clear outline';L.DomEvent.disableClickPropagation(b);b.onclick=()=>{hl.clearLayers();clr.remove();info.textContent=''};return b;}});
   const clr=new Clr();
-  function highlight(lv,u){
-    document.getElementById('bmap').scrollIntoView({behavior:'smooth'});
-    if(!B){pending=[lv,u];info.textContent='Loading boundaries…';return;}
+  function highlight(lv,u,fromMap){
+    if(!fromMap)document.getElementById('bmap').scrollIntoView({behavior:'smooth'});
+    if(!B||(lv==='rf'&&!RB)){pending=[lv,u];info.textContent='Loading boundaries…';return;}
     const {f,name}=find(lv,u);
-    if(!f.length){info.textContent=`No boundary found for ${lv} ${u[lv[0]]||''}.`;return;}
+    if(!f.length){info.textContent=lv==='rf'?`${u.f} reserve forest is not in the RF blocks KML.`:`No boundary found for ${lv} ${u[lv[0]]||''}.`;return;}
     hl.clearLayers();const fc={type:'FeatureCollection',features:f};
     L.geoJSON(fc,{pane:'hl',interactive:false,style:{color:'#d50000',weight:8,opacity:.9,fill:false}}).addTo(hl);
     const top=L.geoJSON(fc,{pane:'hl',interactive:false,style:{color:'#ffeb00',weight:3.5,fillColor:'#ffeb00',fillOpacity:.12}}).addTo(hl);
@@ -446,10 +464,11 @@ loadLive();
     L.marker(c,{pane:'hl',interactive:false,keyboard:false,icon:L.divIcon({className:'',iconSize:null,html:`<div class="hl-lab">${uEsc(name)}</div>`})}).addTo(hl);
     clr.addTo(map);
     const lat=c.lat.toFixed(5),lon=c.lng.toFixed(5);
-    info.innerHTML=`<b>${uEsc(name)}</b> · centre ${lat}, ${lon} · <a href="https://www.google.com/maps/@${lat},${lon},15z/data=!3m1!1e3" target="_blank" rel="noopener">Open in Google Maps (satellite)</a>`;
+    const extra=lv==='rf'?' · '+f.map(x=>`${uEsc(x.properties.name)} ${x.properties.ha.toLocaleString('en-IN')} ha (${uEsc(x.properties.div)})`).join(', '):'';
+    info.innerHTML=`<b>${uEsc(name)}</b>${extra} · centre ${lat}, ${lon} · <a href="https://www.google.com/maps/@${lat},${lon},15z/data=!3m1!1e3" target="_blank" rel="noopener">Open in Google Maps (satellite)</a>`;
     setTimeout(()=>{map.invalidateSize();map.fitBounds(bb,{padding:[40,40],maxZoom:16})},350);}
   document.addEventListener('click',e=>{const b=e.target.closest('.unit');if(!b)return;e.preventDefault();
-    highlight(b.dataset.lv,{r:b.dataset.r,s:b.dataset.s,b:b.dataset.b,c:b.dataset.c});});
+    highlight(b.dataset.lv,{r:b.dataset.r,s:b.dataset.s,b:b.dataset.b,c:b.dataset.c,f:b.dataset.f});});
 })();
 </script>
 <script>
