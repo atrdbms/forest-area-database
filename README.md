@@ -6,3 +6,4 @@ Static website, served with GitHub Pages.
 - `encroachment/` – satellite encroachment map: candidate clearing patches found by comparing Sentinel-2 imagery 2018–2026, with before/after image chips (`enc/chips/`) and the processing scripts (`pipeline/`).
 
 Encroachment patches are candidates for ground verification, not confirmed encroachments.
+- `rf-blocks/` – Reserve Forest block boundaries map (36 blocks from the Blocks KMZ: Amrabad, Achampet and Nagarjunsagar divisions). Click a block on the map or in the list to highlight its boundary; basemaps: Google Satellite, Google Satellite + labels, Esri satellite, street map. Data in `rf-blocks/blocks.json` (geometry, block name, division, area from the boundary).
