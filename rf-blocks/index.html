@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reserve Forest Blocks – Amrabad TR</title>
+<link rel="stylesheet" href="../encroachment/leaflet.css">
+<style>
+:root{--bg:#f6f5f1;--ink:#1f2a24;--muted:#5f6b64;--line:#d9d6cc;--acc:#1f6f4a;--hl:#ffd400}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;font:14px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--ink);background:var(--bg)}
+header{display:flex;align-items:center;gap:16px;padding:10px 16px;border-bottom:1px solid var(--line);background:#fff;flex-wrap:wrap}
+header h1{font-size:17px;margin:0;font-weight:650}
+header nav{margin-left:auto;display:flex;gap:14px}
+header nav a{color:var(--acc);text-decoration:none}
+header nav a:hover{text-decoration:underline}
+.wrap{display:flex;height:calc(100% - 50px)}
+aside{width:300px;flex:none;display:flex;flex-direction:column;border-right:1px solid var(--line);background:#fff}
+.info{padding:12px 14px;border-bottom:1px solid var(--line);min-height:96px}
+.info .nm{font-size:18px;font-weight:650}
+.info .sub{color:var(--muted)}
+.info .ha{font-size:15px;margin-top:4px}
+.info button{margin-top:8px}
+.search{padding:8px 14px;border-bottom:1px solid var(--line)}
+.search input{width:100%;padding:7px 9px;border:1px solid var(--line);border-radius:6px;font:inherit}
+.list{overflow:auto;flex:1}
+.grp{padding:8px 14px 4px;font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);background:#faf9f6;position:sticky;top:0;border-bottom:1px solid var(--line)}
+.item{display:flex;justify-content:space-between;gap:8px;padding:6px 14px;cursor:pointer;border-bottom:1px solid #f0eee8}
+.item:hover{background:#f3f7f4}
+.item.on{background:#fff6c2;font-weight:600}
+.item .h{color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
+#map{flex:1}
+.bases{background:#fff;padding:6px 8px;border-radius:6px;box-shadow:0 1px 4px rgba(0,0,0,.3);font-size:13px}
+.bases label{display:block;cursor:pointer;padding:1px 0}
+.bases hr{border:0;border-top:1px solid var(--line);margin:5px 0}
+.lbl{background:none;border:none;box-shadow:none;color:#fff;font-weight:600;font-size:12px;text-shadow:0 0 3px #000,0 0 3px #000}
+.lbl.street{color:#1f2a24;text-shadow:0 0 3px #fff,0 0 3px #fff}
+.lbl:before{display:none}
+button{font:inherit;padding:5px 10px;border:1px solid var(--line);background:#fff;border-radius:6px;cursor:pointer}
+button:hover{background:#f3f3ef}
+@media (max-width:720px){.wrap{flex-direction:column-reverse;height:auto}#map{height:62vh;flex:none}aside{width:auto;max-height:none}.list{max-height:40vh}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Reserve Forest Blocks</h1>
+  <span style="color:var(--muted)">Click a block on the map or in the list to highlight its boundary</span>
+  <nav><a href="../">Forest area site</a><a href="../encroachment/">Encroachment map</a></nav>
+</header>
+<div class="wrap">
+  <aside>
+    <div class="info" id="info"><div class="sub">No block selected.</div><div class="sub" id="tot"></div></div>
+    <div class="search"><input id="q" type="search" placeholder="Search block name…" aria-label="Search block name"></div>
+    <div class="list" id="list"></div>
+  </aside>
+  <div id="map"></div>
+</div>
+<script src="../encroachment/leaflet.js"></script>
+<script>
+const map=L.map('map',{zoomControl:true,preferCanvas:false}).setView([16.4,78.8],9);
+const gAttr='Imagery &copy; Google';
+const bases={
+  gsat:L.tileLayer('https://mt{s}.google.com/vt/lyrs=s&x={x}&y={y}&z={z}',{subdomains:'0123',maxZoom:21,attribution:gAttr}),
+  ghyb:L.tileLayer('https://mt{s}.google.com/vt/lyrs=y&x={x}&y={y}&z={z}',{subdomains:'0123',maxZoom:21,attribution:'Map data &amp; imagery &copy; Google'}),
+  esri:L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,maxNativeZoom:18,attribution:'Imagery &copy; Esri, Maxar, Earthstar Geographics'}),
+  street:L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'&copy; OpenStreetMap contributors'})
+};
+const baseNames={gsat:'Google Satellite',ghyb:'Google Satellite + labels',esri:'Esri satellite',street:'Street map'};
+let curBase='gsat';bases.gsat.addTo(map);
+const sat=()=>curBase!=='street';
+
+const BaseCtl=L.Control.extend({options:{position:'topright'},onAdd(){
+  const d=L.DomUtil.create('div','bases');
+  d.innerHTML=Object.entries(baseNames).map(([k,v])=>`<label><input type="radio" name="b" value="${k}"${k===curBase?' checked':''}> ${v}</label>`).join('')+
+   '<hr><label><input type="checkbox" id="showLbl" checked> Block names</label><label><input type="checkbox" id="showFill"> Light fill</label>';
+  L.DomEvent.disableClickPropagation(d);L.DomEvent.disableScrollPropagation(d);
+  d.addEventListener('change',e=>{
+    if(e.target.name==='b'){map.removeLayer(bases[curBase]);curBase=e.target.value;bases[curBase].addTo(map).bringToBack();restyle();}
+    else restyle();
+  });
+  return d;}});
+new BaseCtl().addTo(map);
+L.control.scale({imperial:false}).addTo(map);
+
+const divCol={Amrabad:'#ff7a1a',Nagarjunsagar:'#38c9ff',Achampet:'#ff4fd8'};
+let gj,layers={},sel=null;
+const fmt=n=>n.toLocaleString('en-IN',{maximumFractionDigits:1});
+function baseStyle(f){
+  const c=divCol[f.properties.div]||'#fff';
+  const fill=document.getElementById('showFill')?.checked;
+  return {color:sat()?c:'#2b5d44',weight:2,opacity:.95,fillColor:c,fillOpacity:fill?.15:0,dashArray:null};
+}
+const hlStyle={color:'#ffd400',weight:5,opacity:1,fillColor:'#ffd400',fillOpacity:.12};
+function restyle(){
+  gj.eachLayer(l=>{l.setStyle(l===sel?hlStyle:baseStyle(l.feature));
+    const t=l.getTooltip();if(t){const el=t.getElement&&t.getElement();if(el)el.classList.toggle('street',!sat());}});
+  const show=document.getElementById('showLbl').checked;
+  gj.eachLayer(l=>{if(show){l.openTooltip()}else{l.closeTooltip()}});
+}
+function select(l,zoom){
+  if(sel===l){return}
+  sel=l;restyle();
+  const p=l.feature.properties;
+  document.querySelectorAll('.item').forEach(e=>e.classList.toggle('on',+e.dataset.fid===p.fid));
+  document.getElementById('info').innerHTML=`<div class="nm">${p.name}</div><div class="sub">${p.div} division</div>`+
+    `<div class="ha">${fmt(p.ha)} ha <span class="sub">(${fmt(p.ha/100)} km², from the boundary)</span></div>`+
+    `<button id="zb">Zoom to block</button> <button id="clr">Clear</button>`;
+  document.getElementById('zb').onclick=()=>map.fitBounds(l.getBounds(),{padding:[30,30]});
+  document.getElementById('clr').onclick=clearSel;
+  if(zoom)map.fitBounds(l.getBounds(),{padding:[30,30]});
+  const it=document.querySelector(`.item[data-fid="${p.fid}"]`);if(it)it.scrollIntoView({block:'nearest'});
+  history.replaceState(null,'','#'+encodeURIComponent(p.name));
+}
+function clearSel(){sel=null;restyle();document.querySelectorAll('.item.on').forEach(e=>e.classList.remove('on'));
+  document.getElementById('info').innerHTML='<div class="sub">No block selected.</div>';history.replaceState(null,'',location.pathname);}
+
+fetch('blocks.json').then(r=>r.json()).then(d=>{
+  // draw big blocks first so small ones sit on top and stay clickable
+  d.features.sort((a,b)=>b.properties.ha-a.properties.ha);
+  gj=L.geoJSON(d,{style:baseStyle,onEachFeature:(f,l)=>{
+    layers[f.properties.fid]=l;
+    l.bindTooltip(f.properties.name,{permanent:true,direction:'center',className:'lbl'});
+    l.on('click',e=>{L.DomEvent.stopPropagation(e);select(l,false)});
+  }}).addTo(map);
+  map.fitBounds(gj.getBounds());
+  restyle();
+  const tot=d.features.reduce((s,f)=>s+f.properties.ha,0);
+  document.getElementById('tot').textContent=`${d.features.length} blocks, ${fmt(tot)} ha in total.`;
+  const groups={};d.features.forEach(f=>(groups[f.properties.div]=groups[f.properties.div]||[]).push(f));
+  const order=['Amrabad','Achampet','Nagarjunsagar'].filter(k=>groups[k]).concat(Object.keys(groups).filter(k=>!['Amrabad','Achampet','Nagarjunsagar'].includes(k)));
+  const list=document.getElementById('list');
+  list.innerHTML=order.map(g=>`<div class="grp">${g} division · ${groups[g].length}</div>`+
+    groups[g].slice().sort((a,b)=>a.properties.name.localeCompare(b.properties.name)).map(f=>
+      `<div class="item" data-fid="${f.properties.fid}" data-n="${f.properties.name.toLowerCase()}"><span>${f.properties.name}</span><span class="h">${fmt(f.properties.ha)} ha</span></div>`).join('')).join('');
+  list.addEventListener('click',e=>{const it=e.target.closest('.item');if(it)select(layers[it.dataset.fid],true)});
+  document.getElementById('q').addEventListener('input',e=>{const q=e.target.value.trim().toLowerCase();
+    list.querySelectorAll('.item').forEach(it=>it.style.display=!q||it.dataset.n.includes(q)?'':'none')});
+  map.on('click',clearSel);
+  const h=decodeURIComponent(location.hash.slice(1));
+  if(h){const f=d.features.find(f=>f.properties.name===h);if(f)select(layers[f.properties.fid],true);}
+});
+</script>
+</body>
+</html>
