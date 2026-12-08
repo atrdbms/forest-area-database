@@ -78,7 +78,9 @@ td a{color:var(--goldink);font-weight:600}
 button.show{min-height:32px;padding:3px 12px;font-size:14px}
 #lmap{height:min(70vh,620px);border-radius:12px;border:3px solid var(--gold);background:#1b2a22}
 .hl-lab{display:inline-block;transform:translate(-50%,-50%);white-space:nowrap;background:#ffeb00;color:#111;border:2px solid #d50000;border-radius:4px;font:700 14px Archivo,sans-serif;padding:3px 8px;box-shadow:0 2px 6px rgba(0,0,0,.5)}
-.leaflet-control-layers{font:14px Archivo,sans-serif}.leaflet-top.leaflet-right .hl-clear{margin-top:8px}
+.leaflet-control-layers{font:14px Archivo,sans-serif}
+.lc-btn{all:unset;display:none;cursor:pointer;padding:6px 10px;font:600 13px Archivo,sans-serif;color:#1f2a24}
+@media (max-width:800px){.lc-btn{display:block}.lc-mob{font-size:12px}.lc-mob .leaflet-control-layers-list{max-height:45vh;overflow-y:auto;padding:0 8px 6px 4px}.lc-mob:not(.open) .leaflet-control-layers-list{display:none}.lc-mob label{margin:0}.lc-mob .leaflet-control-layers-separator{margin:3px 0}.lc-mob.open .lc-btn{border-bottom:1px solid #ddd}}
 .hl-clear{background:#fff;color:#111;border:2px solid #d50000;border-radius:6px;padding:4px 10px;font:600 13px Archivo,sans-serif;cursor:pointer;min-height:0}
 .leaflet-tooltip.blab{background:rgba(0,0,0,.6);color:#fff;border:0;box-shadow:none;font-size:11px;padding:1px 4px}
 #bInfo{margin:10px 0 0;font-size:15px}
@@ -413,6 +415,9 @@ loadLive();
     const bl=L.geoJSON(B.beat,{interactive:false,style:{color:'#ffe08a',weight:1,fillOpacity:0}});
     const cl=L.geoJSON(B.compt,{style:{color:'#b8f5b0',weight:.6,fillOpacity:0},onEachFeature:(f,l)=>{const q=f.properties;l.bindPopup(`<b>Compartment ${uEsc(q.R_COMPT)}</b><br>${uEsc(q.R_BEAT)} beat · ${uEsc(q.R_SECTION)} section<br>${uEsc(q.R_RANGE)} range`)}}).addTo(map);
     const ctl=L.control.layers(BASES,{'Range':rl,'Section':sl,'Beat':bl,'Compartment':cl},{collapsed:false,position:'topright'}).addTo(map);
+    (function(){const el=ctl.getContainer();el.classList.add('lc-mob');const b=document.createElement('button');b.type='button';b.className='lc-btn';
+      const set=o=>{el.classList.toggle('open',o);b.textContent=o?'\u2715 Close layers':'\u2630 Layers';};set(false);
+      b.onclick=e=>{e.stopPropagation();set(!el.classList.contains('open'))};el.insertBefore(b,el.firstChild);map.on('click',()=>set(false));})();
     fetch('encroachment/enc/zones.json').then(r=>r.json()).then(z=>{
       ctl.addOverlay(L.geoJSON(z.pa,{interactive:false,style:{color:'#ff3d00',weight:3,dashArray:'10 6',fillColor:'#ff3d00',fillOpacity:.08}}).addTo(map),'<span style="color:#ff3d00;font-weight:700">━ ━</span> PA (core) boundary');
       ctl.addOverlay(L.geoJSON(z.buffer,{interactive:false,style:{color:'#00e5ff',weight:3,dashArray:'4 5',fillColor:'#00e5ff',fillOpacity:.12}}).addTo(map),'<span style="color:#00a5c0;font-weight:700">┅┅</span> Buffer boundary');}).catch(()=>{});
