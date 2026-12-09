@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Reserve Forest Blocks – Amrabad TR</title>
+<title>RF BLOCKS – Amrabad TR</title>
 <link rel="stylesheet" href="../encroachment/leaflet.css">
 <style>
 :root{--bg:#f6f5f1;--ink:#1f2a24;--muted:#5f6b64;--line:#d9d6cc;--acc:#1f6f4a;--hl:#ffd400}
@@ -42,8 +42,31 @@ button:hover{background:#f3f3ef}
 </style>
 </head>
 <body>
+<div id="gate" role="dialog" aria-modal="true" aria-labelledby="gt" style="position:fixed;inset:0;z-index:5000;background:#0f3b24;display:flex;align-items:center;justify-content:center;padding:16px">
+  <form id="gf" style="background:#fff;border-radius:12px;padding:24px;width:min(100%,360px);box-shadow:0 10px 30px rgba(0,0,0,.35)">
+    <h2 id="gt" style="margin:0 0 4px;font-size:20px">RF BLOCKS</h2>
+    <p style="margin:0 0 14px;color:var(--muted)">Enter the password to open this map.</p>
+    <input id="gp" type="password" autocomplete="current-password" aria-label="Password" style="width:100%;font-size:16px;padding:10px;border:1px solid var(--line);border-radius:8px">
+    <p id="ge" role="alert" style="color:#b3261e;min-height:20px;margin:8px 0"></p>
+    <button type="submit" style="width:100%;min-height:44px;background:var(--acc);color:#fff;border-color:var(--acc);font-weight:600">Open</button>
+    <p style="margin:12px 0 0;text-align:center"><a href="../" style="color:var(--acc)">Back to the forest area site</a></p>
+  </form>
+</div>
+<script>
+{
+const H="d5ee7c84a91bcc00bb35e89407df1050077d208b357d62e11570ea0555b3fbbc",g=document.getElementById("gate");
+let s=null;try{s=sessionStorage.getItem("rfb-ok")}catch(e){}
+setTimeout(()=>document.getElementById("gp")?.focus(),0);
+document.getElementById("gf").addEventListener("submit",async e=>{e.preventDefault();
+  const v=document.getElementById("gp").value,d=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(v));
+  const x=[...new Uint8Array(d)].map(b=>b.toString(16).padStart(2,"0")).join("");
+  if(x===H){g.remove();try{sessionStorage.setItem("rfb-ok","1")}catch(e){}}
+  else{document.getElementById("ge").textContent="Wrong password. Try again.";document.getElementById("gp").select()}});
+if(s==="1")g.remove();
+}
+</script>
 <header>
-  <h1>Reserve Forest Blocks</h1>
+  <h1>RF BLOCKS</h1>
   <span style="color:var(--muted)">Click a block on the map or in the list to highlight its boundary</span>
   <nav><a href="../">Forest area site</a><a href="../encroachment/">Encroachment map</a></nav>
 </header>
