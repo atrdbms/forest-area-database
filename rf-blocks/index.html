@@ -136,6 +136,30 @@ function docsHtml(n){const d=DOCS[n],L=(id,t)=>`<li><a href="https://drive.googl
   else if(!d.d.length)h+=`<div class="sub">The block's <a href="${fl}" target="_blank" rel="noopener">Drive folder</a> is empty.</div>`;
   else h+=`<div class="sub"><a href="${fl}" target="_blank" rel="noopener">Open the block's folder</a></div>`;
   return h+'</div>';}
+// Live document list: set DOCS_API to the Apps Script web-app URL (see apps-script/Code.gs). Empty = use the built-in DOCS list.
+const DOCS_API='';
+const FOLDER_ALIAS={SIRSANAGANDLA:'SIRSABGADLA RF',SIRSANGANDLA:'SIRSABGADLA RF',PUSPULA:'PASUPULLA',PASPULA:'PASUPULLA',KALKONDA:'KALKUNDA',KALAKONDA:'KALKUNDA',BHAIRAPUR:'BHARAPUR RF',LINGAI:'LINGALA I',LINGALI:'LINGALA I',LINGAII:'LINGAL-II',LINGALII:'LINGAL-II',PENIMILLA:'PENEMILLA',THIRMALAMPALLY:'THRIRMALAMPALLI',THIPPAREDDYPALLY:'TIPPAREDDYPALLY',THIPPAREDDYPALLI:'TIPPAREDDYPALLY',NARSAIPALLY:'NARSAIPALLI',KAMALAPUR:'KAMALPUR',CHERUKURU:'CHERKUR'};
+const fnorm=s=>String(s).toUpperCase().replace(/\bRF\b|\bBLOCK\b/g,'').replace(/[^A-Z0-9]/g,'');
+let OTHER=[],LIVE=false;
+function applyLive(j,names){
+  const byId={},byNorm={};
+  for(const [k,v] of Object.entries(DOCS))byId[v.f]=k;
+  for(const n of names)byNorm[fnorm(n)]=n;
+  const nd={};OTHER=[];
+  for(const fo of j.folders||[]){
+    const k=byId[fo.id]||FOLDER_ALIAS[fnorm(fo.name)]||byNorm[fnorm(fo.name)];
+    const files=(fo.files||[]).slice().sort((a,b)=>String(a.name).localeCompare(String(b.name),undefined,{numeric:true}));
+    const isScan=f=>/^image\//.test(f.type)&&/^(\d+|dscn\d+|img[_-]?\d+|scan\w*)\.\w+$/i.test(f.name);
+    const docs=files.filter(f=>!isScan(f)).map(f=>[String(f.name).replace(/\.[^.]+$/,''),f.id]);
+    const e={f:fo.id,d:docs,s:files.filter(isScan).length};
+    if(k)nd[k]=e;else OTHER.push({name:fo.name,...e});
+  }
+  for(const k of Object.keys(DOCS))delete DOCS[k];Object.assign(DOCS,nd);LIVE=true;
+}
+function loadLive(names,refresh){
+  if(!DOCS_API)return;
+  fetch(DOCS_API,{cache:'no-store'}).then(r=>{if(!r.ok)throw new Error(r.status);return r.json()}).then(j=>{applyLive(j,names);refresh()}).catch(e=>console.warn('Live document list unavailable, using built-in list',e));
+}
 function select(l,zoom){
   if(sel===l){return}
   sel=l;restyle();
@@ -157,6 +181,7 @@ function clearSel(){sel=null;restyle();document.querySelectorAll('.item.on').for
   document.getElementById('info').innerHTML='<div class="sub">No block selected.</div>';history.replaceState(null,'',location.pathname);}
 
 fetch('blocks.json').then(r=>r.json()).then(d=>{
+  setTimeout(()=>loadLive(d.features.map(f=>f.properties.name),()=>{if(sel){const l=sel;sel=null;select(l,false)}}),0);
   // draw big blocks first so small ones sit on top and stay clickable
   d.features.sort((a,b)=>b.properties.ha-a.properties.ha);
   gj=L.geoJSON(d,{style:baseStyle,onEachFeature:(f,l)=>{
