@@ -120,6 +120,7 @@ function restyle(){
   const show=document.getElementById('showLbl').checked;
   gj.eachLayer(l=>{if(show){l.openTooltip()}else{l.closeTooltip()}});
 }
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 function select(l,zoom){
   if(sel===l){return}
   sel=l;restyle();
@@ -127,6 +128,8 @@ function select(l,zoom){
   document.querySelectorAll('.item').forEach(e=>e.classList.toggle('on',+e.dataset.fid===p.fid));
   document.getElementById('info').innerHTML=`<div class="nm">${p.name}</div><div class="sub">${p.div} division</div>`+
     `<div class="ha">${fmt(p.ha)} ha <span class="sub">(${fmt(p.ha/100)} km², from the boundary)</span></div>`+
+    (p.compts&&p.compts.length?`<div class="sub" style="margin-top:4px">${p.compts.length} compartment${p.compts.length>1?'s':''}: ${esc(p.compts.length>24?p.compts.slice(0,24).join(', ')+' …':p.compts.join(', '))}</div>`:'')+
+    (p.beats&&p.beats.length?`<div class="sub">Beat${p.beats.length>1?'s':''}: ${esc(p.beats.length>8?p.beats.slice(0,8).join(', ')+` and ${p.beats.length-8} more`:p.beats.join(', '))}</div>`:'')+
     `<button id="zb">Zoom to block</button> <button id="clr">Clear</button>`;
   document.getElementById('zb').onclick=()=>map.fitBounds(l.getBounds(),{padding:[30,30]});
   document.getElementById('clr').onclick=clearSel;
