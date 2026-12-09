@@ -136,11 +136,12 @@ function docsHtml(n){const d=DOCS[n],L=(id,t)=>`<li><a href="https://drive.googl
   else if(!d.d.length)h+=`<div class="sub">The block's <a href="${fl}" target="_blank" rel="noopener">Drive folder</a> is empty.</div>`;
   else h+=`<div class="sub"><a href="${fl}" target="_blank" rel="noopener">Open the block's folder</a></div>`;
   return h+'</div>';}
+function docsSrc(){return `<div class="sub" style="font-size:12px;margin-top:6px">${LIVE?`Document list read live from Drive${LIVE_AT?' at '+esc(LIVE_AT):''}.`:'Document list: saved copy (live Drive list not reached).'}</div>`}
 // Live document list: set DOCS_API to the Apps Script web-app URL (see apps-script/Code.gs). Empty = use the built-in DOCS list.
-const DOCS_API='';
+const DOCS_API='https://script.google.com/macros/s/AKfycbz7wkq14KPks8XRbZx4SUx-MQfLFSjbmhwScqquNVmAOu0i89W6ImsP6EOJ46n0y8c7/exec';
 const FOLDER_ALIAS={SIRSANAGANDLA:'SIRSABGADLA RF',SIRSANGANDLA:'SIRSABGADLA RF',PUSPULA:'PASUPULLA',PASPULA:'PASUPULLA',KALKONDA:'KALKUNDA',KALAKONDA:'KALKUNDA',BHAIRAPUR:'BHARAPUR RF',LINGAI:'LINGALA I',LINGALI:'LINGALA I',LINGAII:'LINGAL-II',LINGALII:'LINGAL-II',PENIMILLA:'PENEMILLA',THIRMALAMPALLY:'THRIRMALAMPALLI',THIPPAREDDYPALLY:'TIPPAREDDYPALLY',THIPPAREDDYPALLI:'TIPPAREDDYPALLY',NARSAIPALLY:'NARSAIPALLI',KAMALAPUR:'KAMALPUR',CHERUKURU:'CHERKUR'};
 const fnorm=s=>String(s).toUpperCase().replace(/\bRF\b|\bBLOCK\b/g,'').replace(/[^A-Z0-9]/g,'');
-let OTHER=[],LIVE=false;
+let OTHER=[],LIVE=false,LIVE_AT='';
 function applyLive(j,names){
   const byId={},byNorm={};
   for(const [k,v] of Object.entries(DOCS))byId[v.f]=k;
@@ -154,7 +155,7 @@ function applyLive(j,names){
     const e={f:fo.id,d:docs,s:files.filter(isScan).length};
     if(k)nd[k]=e;else OTHER.push({name:fo.name,...e});
   }
-  for(const k of Object.keys(DOCS))delete DOCS[k];Object.assign(DOCS,nd);LIVE=true;
+  for(const k of Object.keys(DOCS))delete DOCS[k];Object.assign(DOCS,nd);LIVE=true;LIVE_AT=j.updated?new Date(j.updated).toLocaleString('en-IN',{dateStyle:'medium',timeStyle:'short'}):'';
 }
 function loadLive(names,refresh){
   if(!DOCS_API)return;
@@ -169,7 +170,7 @@ function select(l,zoom){
     `<div class="ha">${fmt(p.ha)} ha <span class="sub">(${fmt(p.ha/100)} km², from the boundary)</span></div>`+
     (p.compts&&p.compts.length?`<div class="sub" style="margin-top:4px">${p.compts.length} compartment${p.compts.length>1?'s':''}: ${esc(p.compts.length>24?p.compts.slice(0,24).join(', ')+' …':p.compts.join(', '))}</div>`:'')+
     (p.beats&&p.beats.length?`<div class="sub">Beat${p.beats.length>1?'s':''}: ${esc(p.beats.length>8?p.beats.slice(0,8).join(', ')+` and ${p.beats.length-8} more`:p.beats.join(', '))}</div>`:'')+
-    docsHtml(p.name)+
+    docsHtml(p.name)+docsSrc()+
     `<button id="zb">Zoom to block</button> <button id="clr">Clear</button>`;
   document.getElementById('zb').onclick=()=>map.fitBounds(l.getBounds(),{padding:[30,30]});
   document.getElementById('clr').onclick=clearSel;
