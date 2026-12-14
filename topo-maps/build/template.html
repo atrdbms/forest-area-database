@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script>document.documentElement.style.visibility='hidden'</script><script src="https://atrdbms.github.io/atr-dbms/assets/atr-guard.js"></script><!-- ATR-DBMS login required -->
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Topo Maps · Amrabad TR Forest Area</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;800&family=Archivo+Narrow:wght@600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#0c1611);--panel:light-dark(#f2f5f0,#13211a);--ink:light-dark(#14201a,#e9efe9);--mute:light-dark(#56645b,#a3b2a8);
+--line:light-dark(#d9e0d9,#25382d);--forest:#0f3b24;--forest2:#164d30;--gold:#e2a81c;--goldink:light-dark(#8a5f00,#f0c14b)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Archivo,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(20px,3vw,40px) max(4vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+header{background:var(--forest);color:#f4f1e6;position:relative;overflow:hidden}
+header::after{content:"";position:absolute;inset:auto 0 0 0;height:10px;background:repeating-linear-gradient(115deg,#111 0 14px,var(--gold) 14px 34px)}
+.mast{display:flex;align-items:center;gap:clamp(12px,2.5vw,28px);padding-bottom:clamp(14px,2vw,24px)}
+.mast img{width:clamp(58px,9vw,104px);height:auto;flex:none;filter:drop-shadow(0 4px 10px rgba(0,0,0,.35))}
+.mast .t{flex:1}
+h1{font:700 clamp(26px,4.2vw,48px)/1.05 "Archivo Narrow",Archivo,sans-serif;margin:0;text-wrap:balance}
+.sub{margin:6px 0 0;color:#cfdccf;font-size:16px}
+.sub b{color:var(--gold);font-weight:600}
+nav a{color:#f4f1e6;text-decoration:none;font-size:14px;padding:6px 12px;border:1px solid #3d6a50;border-radius:99px}
+nav a:hover,nav a:focus-visible,nav a[aria-current]{background:var(--gold);color:#111;border-color:var(--gold)}
+.topnav{position:sticky;top:0;z-index:1100;background:var(--forest);border-bottom:3px solid var(--gold);box-shadow:0 2px 8px rgba(0,0,0,.25)}
+.topnav nav{display:flex;gap:6px;flex-wrap:nowrap;overflow-x:auto;margin:0 auto;padding:8px max(4vw,16px);scrollbar-width:none}
+.topnav nav::-webkit-scrollbar{display:none}
+.topnav nav a{flex:none;white-space:nowrap}
+@media(min-width:1000px){.topnav nav{flex-wrap:wrap;max-width:calc(1240px + 2*max(4vw,16px))}}
+h2{font:700 clamp(22px,2.6vw,30px)/1.1 "Archivo Narrow",Archivo,sans-serif;margin:0 0 4px}
+h3{font:700 20px/1.2 "Archivo Narrow",Archivo,sans-serif;margin:28px 0 10px;display:flex;align-items:baseline;gap:10px;border-bottom:2px solid var(--ink);padding-bottom:6px}
+h3 small{font:400 14px Archivo,sans-serif;color:var(--mute)}
+.note{color:var(--mute);font-size:14px;margin:0 0 14px}
+.note a,footer a{color:var(--goldink);font-weight:600}
+.filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr));gap:10px;align-items:end}
+label{display:block;font-size:13px;color:var(--mute);font-weight:500}
+select,input[type=search]{width:100%;font:16px Archivo,sans-serif;min-height:44px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);margin-top:3px}
+button{font:600 15px Archivo,sans-serif;min-height:44px;padding:8px 16px;border-radius:8px;border:1px solid var(--forest2);background:var(--forest2);color:#fff;cursor:pointer}
+button.ghost{background:transparent;color:var(--ink);border-color:var(--line)}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr));gap:0;border-block:2px solid var(--ink);margin-top:18px}
+.kpi{padding:14px 16px;border-inline-start:1px solid var(--line)}.kpi:first-child{border:0}
+.kpi .v{font:700 clamp(26px,3.2vw,38px)/1.05 "Archivo Narrow",sans-serif;font-variant-numeric:tabular-nums}
+.kpi .l{font-size:14px;color:var(--mute)}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr));gap:14px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden;display:flex;flex-direction:column}
+.card .th{all:unset;cursor:zoom-in;display:block;aspect-ratio:4/3;background:#dfe6de center/contain no-repeat;border-bottom:1px solid var(--line)}
+.card .th img{width:100%;height:100%;object-fit:contain;display:block}
+.card .bd{padding:10px 12px 12px;display:flex;flex-direction:column;gap:6px;flex:1}
+.card .nm{font:700 17px/1.2 "Archivo Narrow",Archivo,sans-serif}
+.card .pt{font-size:13px;color:var(--mute);display:flex;flex-wrap:wrap;gap:4px}
+.card .pt button{all:unset;cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px}
+.card .pt button:hover,.card .pt button:focus-visible{color:var(--goldink);text-decoration:underline solid}
+.card .ac{display:flex;gap:8px;margin-top:auto;padding-top:4px;align-items:center;flex-wrap:wrap}
+.card .ac a{font:600 14px Archivo,sans-serif;text-decoration:none;padding:6px 12px;border-radius:8px;border:1px solid var(--forest2);background:var(--forest2);color:#fff}
+.card .ac a.g{background:transparent;color:var(--ink);border-color:var(--line)}
+.card .sz{font-size:12px;color:var(--mute);margin-inline-start:auto}
+.lvl{font:600 11px Archivo,sans-serif;letter-spacing:.05em;text-transform:uppercase;color:var(--goldink)}
+.empty{padding:24px;text-align:center;color:var(--mute);border:1px dashed var(--line);border-radius:10px}
+#lb{position:fixed;inset:0;z-index:6000;background:rgba(0,0,0,.88);display:none;flex-direction:column}
+#lb.on{display:flex}
+#lb .bar{display:flex;gap:10px;align-items:center;padding:10px 14px;color:#fff;flex-wrap:wrap}
+#lb .bar b{flex:1;font:700 18px "Archivo Narrow",sans-serif}
+#lb .bar a{color:#111;background:var(--gold);text-decoration:none;font-weight:600;padding:8px 14px;border-radius:8px}
+#lb .im{flex:1;overflow:auto;display:flex;align-items:center;justify-content:center;padding:0 10px 10px}
+#lb .im img{max-width:100%;max-height:100%;object-fit:contain;background:#fff}
+#lb .im.z{align-items:flex-start;justify-content:flex-start}
+#lb .im.z img{max-width:none;max-height:none}
+footer{background:var(--forest);color:#cfdccf;font-size:14px;margin-top:30px}
+footer .wrap{display:flex;gap:16px;align-items:center;flex-wrap:wrap;justify-content:space-between}
+footer a{color:var(--gold)}
+@media(max-width:600px){.mast{flex-wrap:wrap}.mast .t{order:3;flex-basis:100%}.kpi{border-inline-start:0;border-top:1px solid var(--line)}}
+</style>
+</head>
+<body>
+<header class="band"><div class="wrap">
+  <div class="mast">
+    <img src="emblem1.png" alt="Amrabad Tiger Reserve emblem">
+    <div class="t">
+      <h1>Amrabad Tiger Reserve · Topo Maps</h1>
+      <p class="sub">Administrative topo sheet maps at <b>division</b>, <b>range</b>, <b>section</b> and <b>beat</b> level</p>
+    </div>
+    <img src="emblem2.png" alt="Government of Telangana emblem">
+  </div>
+</div></header>
+<div class="topnav"><nav aria-label="Sections"><a href="../">Forest area site</a><a href="../encroachment/">Encroachment map</a><a href="../rf-blocks/">RF BLOCKS</a><a href="./" aria-current="page">Topo Maps</a></nav></div>
+
+<main class="band"><div class="wrap">
+  <h2>Find a map</h2>
+  <p class="note">Pick a unit to see its own map and every map above and below it. Click a picture for a quick look; <b>Open</b> shows the full-resolution sheet in Google Drive. Source: the <a href="https://drive.google.com/drive/folders/1CKmStPo-upAMbvPUybcEzxQruhZEsb5t" target="_blank" rel="noopener">topo-maps folder</a> in Drive.</p>
+  <div class="filters">
+    <label>Division<select id="fD"></select></label>
+    <label>Range<select id="fR"></select></label>
+    <label>Section<select id="fS"></select></label>
+    <label>Beat<select id="fB"></select></label>
+    <label>Search by name<input type="search" id="q" placeholder="e.g. Mannanur"></label>
+    <button class="ghost" id="reset" type="button">Show all</button>
+  </div>
+  <div class="kpis" id="kpis"></div>
+  <div id="out"></div>
+  <p class="note" style="margin-top:22px">No beat map in the folder for: Mangalithanda beat (Kambalapally section). Guvvalagutta beat has two files in Drive (“Guvalagutta” and “Guvvalagutta”); both are listed.</p>
+</div></main>
+
+<div id="lb" role="dialog" aria-modal="true" aria-label="Map preview"><div class="bar"><b id="lbT"></b><button class="ghost" id="lbZ" type="button" style="color:#fff">Zoom</button><a id="lbO" target="_blank" rel="noopener">Open in Drive</a><button class="ghost" id="lbX" type="button" style="color:#fff">Close</button></div><div class="im" id="lbI"><img id="lbImg" alt=""></div></div>
+
+<footer class="band"><div class="wrap">
+  <span>Amrabad Tiger Reserve · Forest Area Management System</span>
+  <span>Maps listed from Google Drive on __DATE__ · __COUNT__ maps</span>
+</div></footer>
+
+<script>
+const TOPO=__DATA__;
+const LV={d:'Division',r:'Range',s:'Section',b:'Beat'},ORD=['d','r','s','b'];
+const $=id=>document.getElementById(id);
+const fs=[$('fD'),$('fR'),$('fS'),$('fB')];
+const nice=t=>t.replace(/\.jpg$/i,'').replace(/_(Range|Section)(_\d+x\d+)?$/i,'').replace(/\s+(range|section|div)$/i,'').replace(/\s*(\d{4}T|A3T)$/,'').replace(/\s+/g,' ').trim();
+const mb=s=>(s/1048576).toFixed(s<10485760?1:0)+' MB';
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+// hierarchy from the map list itself
+const tree={};TOPO.forEach(m=>{let n=tree;m.p.forEach(k=>{n=n[k]=n[k]||{}})});
+function opts(i){const sel=fs.slice(0,i).map(f=>f.value);let n=tree;for(const v of sel){if(!v){n=null;break}n=n[v]||{}}
+  const keys=n?Object.keys(n).sort((a,b)=>a.localeCompare(b)):[];
+  fs[i].innerHTML='<option value="">All '+['divisions','ranges','sections','beats'][i]+'</option>'+keys.map(k=>'<option>'+esc(k)+'</option>').join('');
+  fs[i].disabled=!keys.length}
+function sel(){return fs.map(f=>f.value).filter((v,i,a)=>a.slice(0,i+1).every(Boolean))}
+function setSel(p){p=p||[];for(let i=0;i<4;i++){opts(i);fs[i].value=p[i]||''}render()}
+fs.forEach((f,i)=>f.addEventListener('change',()=>{for(let j=i+1;j<4;j++){opts(j);fs[j].value=''}render()}));
+$('q').addEventListener('input',render);
+$('reset').addEventListener('click',()=>{$('q').value='';setSel([])});
+function card(m){const thumb='https://drive.google.com/thumbnail?id='+m.id+'&sz=w480';
+  const path=m.p.slice(0,-1).map((v,i)=>'<button type="button" data-p="'+esc(JSON.stringify(m.p.slice(0,i+1)))+'">'+esc(v)+' '+LV[ORD[i]].toLowerCase()+'</button>').join(' › ');
+  return '<article class="card"><button class="th" type="button" data-lb="'+m.id+'" data-t="'+esc(m.p.at(-1)+' '+LV[m.l].toLowerCase())+'" aria-label="Preview '+esc(nice(m.t))+'"><img loading="lazy" src="'+thumb+'" alt=""></button>'+
+  '<div class="bd"><span class="lvl">'+LV[m.l]+' map</span><span class="nm">'+esc(nice(m.t))+'</span><span class="pt">'+(path||'Whole division')+'</span>'+
+  '<div class="ac"><a href="https://drive.google.com/file/d/'+m.id+'/view" target="_blank" rel="noopener">Open</a><a class="g" href="https://drive.google.com/uc?export=download&id='+m.id+'" target="_blank" rel="noopener">Download</a><span class="sz">'+mb(m.s)+'</span></div></div></article>'}
+function render(){const s=sel(),q=$('q').value.trim().toLowerCase();
+  const list=TOPO.filter(m=>{const k=Math.min(m.p.length,s.length);for(let i=0;i<k;i++)if(m.p[i]!==s[i])return false;
+    return !q||(m.t+' '+m.p.join(' ')).toLowerCase().includes(q)});
+  const by={d:[],r:[],s:[],b:[]};list.forEach(m=>by[m.l].push(m));
+  Object.values(by).forEach(a=>a.sort((x,y)=>x.p.join('|').localeCompare(y.p.join('|'))||x.t.localeCompare(y.t)));
+  $('kpis').innerHTML=ORD.map(l=>'<div class="kpi"><div class="v">'+by[l].length+'</div><div class="l">'+LV[l]+' maps</div></div>').join('');
+  const where=s.length?' for '+esc(s.at(-1))+' '+LV[ORD[s.length-1]].toLowerCase():'';
+  $('out').innerHTML=ORD.map(l=>'<h3>'+LV[l]+' maps<small>'+by[l].length+(l===ORD[s.length-1]?where:'')+'</small></h3>'+
+    (by[l].length?'<div class="cards">'+by[l].map(card).join('')+'</div>':'<p class="empty">No '+LV[l].toLowerCase()+' map matches.</p>')).join('');
+  const h=s.length?'#'+s.map(encodeURIComponent).join('/'):'';if(location.hash!==h)history.replaceState(null,'',h||location.pathname)}
+$('out').addEventListener('click',e=>{const p=e.target.closest('[data-p]');if(p){setSel(JSON.parse(p.dataset.p));window.scrollTo({top:$('fD').getBoundingClientRect().top+scrollY-90});return}
+  const b=e.target.closest('[data-lb]');if(b){$('lbT').textContent=b.dataset.t;$('lbImg').src='https://drive.google.com/thumbnail?id='+b.dataset.lb+'&sz=w2400';$('lbImg').alt=b.dataset.t;
+    $('lbO').href='https://drive.google.com/file/d/'+b.dataset.lb+'/view';$('lbI').classList.remove('z');$('lb').classList.add('on');$('lbX').focus()}});
+const closeLb=()=>{$('lb').classList.remove('on');$('lbImg').src=''};
+$('lbX').onclick=closeLb;$('lbZ').onclick=()=>$('lbI').classList.toggle('z');
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('lb').classList.contains('on'))closeLb()});
+setSel(location.hash?location.hash.slice(1).split('/').map(decodeURIComponent):[]);
+</script>
+</body>
+</html>
