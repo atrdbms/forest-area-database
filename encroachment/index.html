@@ -62,7 +62,7 @@ td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 tbody tr{cursor:pointer}tbody tr:hover{background:var(--panel)}
 .dot{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-1px;margin-right:6px}
 .thumbs{display:flex;gap:4px}.thumbs img{width:64px;height:64px;border-radius:4px;display:block}
-.pop{font:13px/1.4 Archivo,sans-serif;width:300px}
+.pop{font:13px/1.4 Archivo,sans-serif;width:300px}.gvb{margin:7px 0 4px;padding:6px 8px;border-radius:6px;border-left:4px solid #c9a227;background:#fff8e1;font-size:12.5px}.gvb.ok{border-color:#2f8a4f;background:#e8f5ec}.gvb.bad{border-color:#b83227;background:#fdecea}.gvb.none{border-color:#bbb;background:#f4f4f4;color:#666}small.gv{display:inline-block;margin-top:2px;padding:1px 6px;border-radius:9px;font-size:11px;font-weight:600;background:#fff3cd;color:#7a5b00}small.gv.ok{background:#d9f2e1;color:#1d6b38}small.gv.bad{background:#fbd9d5;color:#8a1f15}
 .pop b{font-size:15px}
 .pop .imgs{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin:6px 0}
 .pop .imgs img{width:100%;border-radius:4px;display:block}
@@ -246,6 +246,15 @@ document.querySelectorAll('#baseSeg button').forEach(b=>b.onclick=()=>{
   Object.values(bases).forEach(l=>map.removeLayer(l)); if(bases[b.dataset.b]) bases[b.dataset.b].addTo(map).bringToBack();});
 const layers={};
 const patchLayer=L.layerGroup().addTo(map);
+/* Ground-check details entered by beat officers in the Beat Information Book.
+   Read-only: fetched from the book's saving script; nothing is written anywhere. */
+const BIB_EXEC='https://script.google.com/macros/s/AKfycbz_eg4L_PxEcnjRK9oYjNEEUQWYckeDFRyeTKMar5MAF23El9JUOgg3WIbPZwe21tGx/exec';
+let GV={};
+function gvCls(g){const t=(g.status+' '+(g.found||'')).toLowerCase();return /retriev|not an enc|natural forest|plantation/.test(t)?'ok':/case|occupation|new enc|felling|mining/.test(t)?'bad':'chk'}
+function gvBadge(id){const g=GV[id];return g?`<br><small class="gv ${gvCls(g)}" title="Ground check from the Beat Information Book">${esc(g.status||g.found||'Inspected')}</small>`:''}
+function gvHTML(id){const g=GV[id];if(!g)return '<div class="gvb none">Ground check: not yet entered in the Beat Information Book.</div>';
+  return `<div class="gvb ${gvCls(g)}"><b>Ground check (Beat Information Book${g.beat?', '+esc(g.beat)+' beat':''})</b>${g.found?`<br>Found on ground: ${esc(g.found)}`:''}${g.status?`<br>Present status: ${esc(g.status)}`:''}${g.by||g.on?`<br>Inspected${g.by?' by '+esc(g.by):''}${g.on?' on '+esc(fmtD(g.on)):''}`:''}</div>`}
+function gvLoad(){fetch(BIB_EXEC+'?action=encstatus').then(r=>r.json()).then(j=>{if(!j.ok||!j.items)return;GV={};j.items.forEach(x=>GV[x.id]=x);document.querySelectorAll('#tbody tr[data-id],#wbody tr[data-id],#cbody tr[data-id]').forEach(tr=>{const td=tr.firstElementChild;td.querySelectorAll('small.gv,br').forEach(x=>x.remove());td.insertAdjacentHTML('beforeend',gvBadge(tr.dataset.id))})}).catch(()=>{})}
 function popup(p){
   const d=p.dates||{};
   return `<div class="pop"><b>${esc(p.id)}</b> · <span style="color:${C[K(p)]};font-weight:700">${esc(LBL[K(p)])}</span><br>
@@ -253,6 +262,7 @@ function popup(p){
   Compt <b>${esc(p.compt)}</b> · ${esc(p.beat)} beat · ${esc(p.section)} section · ${esc(p.range)} range
   <div class="imgs"><div><img src="enc/chips/${esc(p.id)}_2018.jpg" alt="Before"><div class="cap">${esc(d['2018']||'2018')}</div></div><div><img src="enc/chips/${esc(p.id)}_2026.jpg" alt="After"><div class="cap">${esc(d['2026']||'2026')}</div></div></div>
   ${spark(p)}
+  ${gvHTML(p.id)}
   ${geoLinks(p.lat,p.lon)}</div>`;}
 function spark(p){
   const W=290,H=46,v=p.ndvi,mx=.8,X=i=>6+i*(W-12)/(v.length-1),Yv=x=>H-12-Math.max(0,Math.min(mx,x))/mx*(H-18);
@@ -338,7 +348,7 @@ function rows(){
 function renderList(){
   const a=rows();
   document.getElementById('listNote').textContent=`${a.length} of ${P.length} patches shown, ${a.reduce((t,p)=>t+p.area,0).toFixed(1)} ha. Tap a row to find it on the map, or tap a range, section, beat or compartment name to outline it.`;
-  document.getElementById('tbody').innerHTML=a.map(p=>`<tr data-id="${esc(p.id)}"><td><b>${esc(p.id)}</b></td><td><span class="dot" style="background:${C[K(p)]}"></span>${p.rofr?'RoFR patta':esc(p.cls[0].toUpperCase()+p.cls.slice(1))+(p.rofr_frac>0?` <small title="${esc(rofrNote(p))}">(part RoFR ${Math.round(p.rofr_frac*100)}%)</small>`:'')}</td><td class="n">${p.year}</td><td class="hide-s"><div class="thumbs"><img loading="lazy" src="enc/chips/${esc(p.id)}_2018.jpg" alt="2018"><img loading="lazy" src="enc/chips/${esc(p.id)}_2026.jpg" alt="2026"></div></td><td class="n">${p.area.toFixed(2)}</td>${unitCells(p)}<td class="hide-s">${esc(p.conf)}</td><td class="n">${p.lat}, ${p.lon}</td></tr>`).join('');
+  document.getElementById('tbody').innerHTML=a.map(p=>`<tr data-id="${esc(p.id)}"><td><b>${esc(p.id)}</b>${gvBadge(p.id)}</td><td><span class="dot" style="background:${C[K(p)]}"></span>${p.rofr?'RoFR patta':esc(p.cls[0].toUpperCase()+p.cls.slice(1))+(p.rofr_frac>0?` <small title="${esc(rofrNote(p))}">(part RoFR ${Math.round(p.rofr_frac*100)}%)</small>`:'')}</td><td class="n">${p.year}</td><td class="hide-s"><div class="thumbs"><img loading="lazy" src="enc/chips/${esc(p.id)}_2018.jpg" alt="2018"><img loading="lazy" src="enc/chips/${esc(p.id)}_2026.jpg" alt="2026"></div></td><td class="n">${p.area.toFixed(2)}</td>${unitCells(p)}<td class="hide-s">${esc(p.conf)}</td><td class="n">${p.lat}, ${p.lon}</td></tr>`).join('');
   document.querySelectorAll('#tbody tr').forEach(tr=>tr.onclick=()=>{const p=P.find(x=>x.id===tr.dataset.id);document.getElementById('mapsec').scrollIntoView({behavior:'smooth'});map.setView([p.lat,p.lon],15);setTimeout(()=>markers[p.id]&&markers[p.id].openPopup([p.lat,p.lon]),400)});}
 ['fRange','sortBy'].forEach(i=>document.getElementById(i).onchange=renderList);
 async function copy(txt,ok){try{await navigator.clipboard.writeText(txt);msg(ok)}catch(e){msg('Copy was blocked by the browser.')}}
@@ -357,7 +367,7 @@ const fmtD=d=>d?new Date(d+'T00:00:00').toLocaleDateString('en-IN',{day:'numeric
 function aPopup(a){return `<div class="pop"><b>${esc(a.id)}</b> · <span class="st ${esc(a.status)}">${esc(aLbl(a))}</span>${esc(aPart(a))}<br>${a.rofr?`<b style="color:var(--rofr)">${Math.round(a.rofr_frac*100)}% on RoFR patta land (granted ${esc((a.rofr_years||[]).join(', '))}), not encroachment</b><br>`:''}
   Weekly alert, first seen ${esc(fmtD(a.first_seen))} · ${a.area} ha<br>Compt <b>${esc(a.compt)}</b> · ${esc(a.beat)} beat · ${esc(a.section)} section · ${esc(a.range)} range
   <div class="imgs">${a.before?`<div><img src="enc/alerts/${esc(a.id)}_before.jpg" alt="Before"><div class="cap">${esc(a.before)}</div></div>`:''}${a.after?`<div><img src="enc/alerts/${esc(a.id)}_after.jpg" alt="After"><div class="cap">${esc(a.after)}</div></div>`:''}</div>
-  ${geoLinks(a.lat,a.lon)}</div>`}
+  ${gvHTML(a.id)}${geoLinks(a.lat,a.lon)}</div>`}
 function showAlertsOnMap(list){const pts=list.map(a=>[a.lat,a.lon]);document.getElementById('mapsec').scrollIntoView({behavior:'smooth'});
   if(pts.length===1)map.setView(pts[0],16);else if(pts.length)map.fitBounds(pts,{padding:[60,60],maxZoom:15});
   if(pts.length===1)setTimeout(()=>aMarkers[list[0].id].openPopup(),500);}
@@ -383,7 +393,7 @@ function weekly(W){
   const open=A.slice().sort((x,y)=>(y.first_seen||'').localeCompare(x.first_seen||''));
   const nr=A.filter(a=>a.rofr).length;
   document.getElementById('weeklyNote').textContent=`${A.length-nr} weekly alert${A.length-nr===1?'':'s'} open (${nw.length} new this week)${nr?`, plus ${nr} on RoFR patta land (green)`:''}.${np_?` ${np_} more spot${np_>1?'s were':' was'} bare in only one clear image so far; ${np_>1?'they':'it'} will raise an alarm only if still bare at the next clear look.`:''} Every new patch is checked against the RoFR patta parcels automatically. Last check ${fmtD(W.updated)}; next check Monday morning.${seen}`;
-  document.getElementById('wbody').innerHTML=open.length?open.map(a=>`<tr data-id="${esc(a.id)}"><td><b>${esc(a.id)}</b></td><td><span class="st ${esc(a.status)}">${esc(aLbl(a))}</span>${esc(aPart(a))}</td><td>${esc(fmtD(a.first_seen))}</td><td class="hide-s"><div class="thumbs">${a.before?`<img loading="lazy" src="enc/alerts/${esc(a.id)}_before.jpg" alt="before">`:''}${a.after?`<img loading="lazy" src="enc/alerts/${esc(a.id)}_after.jpg" alt="after">`:''}</div></td><td class="n">${a.area.toFixed(2)}</td>${unitCells(a)}<td class="n">${a.lat}, ${a.lon}</td></tr>`).join(''):'<tr><td colspan="10">No open alerts.</td></tr>';
+  document.getElementById('wbody').innerHTML=open.length?open.map(a=>`<tr data-id="${esc(a.id)}"><td><b>${esc(a.id)}</b>${gvBadge(a.id)}</td><td><span class="st ${esc(a.status)}">${esc(aLbl(a))}</span>${esc(aPart(a))}</td><td>${esc(fmtD(a.first_seen))}</td><td class="hide-s"><div class="thumbs">${a.before?`<img loading="lazy" src="enc/alerts/${esc(a.id)}_before.jpg" alt="before">`:''}${a.after?`<img loading="lazy" src="enc/alerts/${esc(a.id)}_after.jpg" alt="after">`:''}</div></td><td class="n">${a.area.toFixed(2)}</td>${unitCells(a)}<td class="n">${a.lat}, ${a.lon}</td></tr>`).join(''):'<tr><td colspan="10">No open alerts.</td></tr>';
   document.querySelectorAll('#wbody tr[data-id]').forEach(tr=>tr.onclick=()=>showAlertsOnMap([A.find(a=>a.id===tr.dataset.id)]));
   document.getElementById('runLog').textContent='Recent checks: '+(W.runs||[]).slice(0,8).map(x=>`${fmtD(x.date)}: ${x.result==='ok'?`${x.new_alerts} new${x.rofr_alerts?`, ${x.rofr_alerts} on RoFR`:''}, ${x.checked_pct}% seen`:x.result==='no_clear_image'?'cloudy, no clear image':'not run'}`).join(' · ');
 }
@@ -393,7 +403,7 @@ function cRows(){const r=document.getElementById('cRange').value,k=document.getE
   return CU.filter(c=>(!r||c.range===r)&&(!k||c.kind===k)&&(!n||(n==='yes')===c.next_to_rofr));}
 function cult(list){CU=list;
   const l=L.geoJSON({type:'FeatureCollection',features:CU.map(c=>({type:'Feature',properties:c,geometry:c.geom}))},{style:f=>({color:CK[f.properties.kind][1],weight:1.2,fillColor:CK[f.properties.kind][1],fillOpacity:.3}),
-    onEachFeature:(f,ly)=>{const c=f.properties;cMarks[c.id]=ly;ly.bindPopup(`<b>${esc(c.id)}</b> · existing ${c.kind==='crop'?'field':'built-up area'}, ${c.area} ha<br>Compt <b>${esc(c.compt)}</b> · ${esc(c.beat)} beat · ${esc(c.section)} section · ${esc(c.range)} range<br>${c.next_to_rofr?'<b style="color:var(--rofr)">Touches an RoFR patta parcel</b><br>':''}Already present in 2021 land cover (ESA WorldCover)<br>${geoLinks(c.lat,c.lon)}`)}});
+    onEachFeature:(f,ly)=>{const c=f.properties;cMarks[c.id]=ly;ly.bindPopup(()=>`<b>${esc(c.id)}</b> · existing ${c.kind==='crop'?'field':'built-up area'}, ${c.area} ha<br>Compt <b>${esc(c.compt)}</b> · ${esc(c.beat)} beat · ${esc(c.section)} section · ${esc(c.range)} range<br>${c.next_to_rofr?'<b style="color:var(--rofr)">Touches an RoFR patta parcel</b><br>':''}Already present in 2021 land cover (ESA WorldCover)${gvHTML(c.id)}${geoLinks(c.lat,c.lon)}`,{maxWidth:320})}});
   cultLayer.clearLayers();l.addTo(cultLayer);
   document.getElementById('showCult').onchange=e=>e.target.checked?cultLayer.addTo(map):map.removeLayer(cultLayer);
   const rs=[...new Set(CU.map(c=>c.range).filter(Boolean))].sort();
@@ -402,7 +412,7 @@ function cult(list){CU=list;
 function cList(){const a=cRows(),tot=a.reduce((t,c)=>t+c.area,0),all=CU.reduce((t,c)=>t+c.area,0);
   document.getElementById('cultNote').textContent=`${CU.length} areas, ${all.toFixed(0)} ha in all. Shown: ${a.length} areas, ${tot.toFixed(1)} ha (${a.filter(c=>!c.next_to_rofr).length} not touching any RoFR parcel). Tap a row to find it on the map, or tap a range, section, beat or compartment name to outline it.`;
   const top=a.slice(0,300);
-  document.getElementById('cbody').innerHTML=top.map(c=>`<tr data-id="${esc(c.id)}"><td><b>${esc(c.id)}</b></td><td><span class="dot" style="background:${CK[c.kind][1]}"></span>${CK[c.kind][0]}</td><td class="n">${c.area.toFixed(2)}</td>${unitCells(c)}<td>${c.next_to_rofr?'Yes':'No'}</td><td class="n">${c.lat}, ${c.lon}</td></tr>`).join('');
+  document.getElementById('cbody').innerHTML=top.map(c=>`<tr data-id="${esc(c.id)}"><td><b>${esc(c.id)}</b>${gvBadge(c.id)}</td><td><span class="dot" style="background:${CK[c.kind][1]}"></span>${CK[c.kind][0]}</td><td class="n">${c.area.toFixed(2)}</td>${unitCells(c)}<td>${c.next_to_rofr?'Yes':'No'}</td><td class="n">${c.lat}, ${c.lon}</td></tr>`).join('');
   document.getElementById('cMore').textContent=a.length>300?`Showing the 300 largest. Use Copy list for all ${a.length}.`:'';
   document.querySelectorAll('#cbody tr').forEach(tr=>tr.onclick=()=>{const c=CU.find(x=>x.id===tr.dataset.id);document.getElementById('mapsec').scrollIntoView({behavior:'smooth'});map.setView([c.lat,c.lon],16);setTimeout(()=>cMarks[c.id]&&cMarks[c.id].openPopup([c.lat,c.lon]),400)});}
 document.getElementById('cCsv').onclick=async()=>{const a=cRows();const q=v=>`"${String(v??'').replace(/"/g,'""')}"`;
@@ -421,7 +431,7 @@ document.getElementById('cKml').onclick=async()=>{const a=cRows();const ring=r=>
   document.getElementById('fRange').insertAdjacentHTML('beforeend',rs.map(r=>`<option>${esc(r)}</option>`).join(''));
   const nE=P.filter(p=>!p.rofr).length;
   document.getElementById('headline').textContent=`Satellite check finds ${nE} possible new clearings inside ATR forest compartments since 2018`;
-  ages();syncLayers();drawPatches();renderList();
+  ages();syncLayers();drawPatches();renderList();gvLoad();
   fetch('enc/zones.json').then(r=>r.json()).then(j=>{Z=j;syncLayers()}).catch(()=>{});
   fetch('enc/rofr.json').then(r=>r.json()).then(j=>{R=j;syncLayers()}).catch(()=>{});
   fetch('enc/cultivation.json').then(r=>r.json()).then(cult).catch(()=>{document.getElementById('cultNote').textContent='The cultivation layer could not be loaded.'});
