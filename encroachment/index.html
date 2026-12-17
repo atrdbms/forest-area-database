@@ -248,7 +248,7 @@ const layers={};
 const patchLayer=L.layerGroup().addTo(map);
 /* Ground-check details entered by beat officers in the Beat Information Book.
    Read-only: fetched from the book's saving script; nothing is written anywhere. */
-const BIB_EXEC='https://script.google.com/macros/s/AKfycbz_eg4L_PxEcnjRK9oYjNEEUQWYckeDFRyeTKMar5MAF23El9JUOgg3WIbPZwe21tGx/exec';
+const BIB_EXEC='https://script.google.com/macros/s/AKfycbxsqJqTA7R4ylrBBq6ovzFyPegSylRmYTve_xq2ccaWYlg4pwxMgAEBV6nedukEpOeN/exec';
 let GV={};
 function gvCls(g){const t=(g.status+' '+(g.found||'')).toLowerCase();return /retriev|not an enc|natural forest|plantation/.test(t)?'ok':/case|occupation|new enc|felling|mining/.test(t)?'bad':'chk'}
 function gvBadge(id){const g=GV[id];return g?`<br><small class="gv ${gvCls(g)}" title="Ground check from the Beat Information Book">${esc(g.status||g.found||'Inspected')}</small>`:''}
