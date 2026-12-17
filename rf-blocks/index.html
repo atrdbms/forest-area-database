@@ -79,6 +79,17 @@ const note=t=>{const n=$("gfn");if(n)n.textContent=t||""};
 const open=()=>{try{sessionStorage.setItem("rfb-ok","1")}catch(e){}g.remove();hdr()};
 // is a fingerprint / face / PIN unlock built into this device?
 const fpAvail=async()=>{try{return !!(window.PublicKeyCredential&&window.isSecureContext&&await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable())}catch(e){return false}};
+// explain why no fingerprint is offered, with a way out
+function fpWhy(){
+  const n=$("gfn");if(!n)return;const ua=navigator.userAgent,and=/Android/i.test(ua),ios=/iPhone|iPad/i.test(ua);
+  const inApp=/; wv\)|FBAN|FBAV|Instagram|Line\/|WhatsApp|Claude/i.test(ua)||(and&&/Version\/[\d.]+ Chrome/.test(ua));
+  let t;
+  if(!window.PublicKeyCredential||inApp)t="Fingerprint doesn't work inside this app's built-in browser. Open this page in "+(ios?"Safari":"Chrome")+" to use fingerprint.";
+  else t=and||ios?"Fingerprint needs a screen lock (fingerprint/PIN) set up in your phone's Settings > Security.":"Fingerprint needs Windows Hello set up (Settings > Accounts > Sign-in options).";
+  n.textContent=t;
+  if(and&&(inApp||!window.PublicKeyCredential)){const a=document.createElement("a");a.textContent=" Open in Chrome";a.style.cssText="color:var(--acc);font-weight:600";
+    a.href="intent://"+location.host+location.pathname+location.search+"#Intent;scheme=https;package=com.android.chrome;end";n.append(a)}
+}
 async function fpUnlock(){
   const id=ls.get(CK);if(!id)return;
   note("Touch the fingerprint sensor (or use your device's screen lock)…");
@@ -119,10 +130,10 @@ if(s==="1")g.remove();
 else(async()=>{
   const ok=await fpAvail();
   if(ls.get(CK)){
-    if(!ok){note("Fingerprint unlock isn't available in this browser right now. Use the password.");return}
+    if(!ok){fpWhy();return}
     $("gfp").hidden=false;$("gff").hidden=false;$("gfp").focus();fpUnlock();
   }else if(ok)note("Enter the password once to turn on fingerprint unlock for this device.");
-  else note("Fingerprint unlock needs Windows Hello or a phone screen lock to be set up on this device.");
+  else fpWhy();
 })();
 }
 </script>
