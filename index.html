@@ -362,8 +362,8 @@ loadLive();
 (function(){
   if(!window.L)return;
   const map=L.map('lmap',{zoomSnap:.5,maxZoom:19}).fitBounds([[16.0,78.1],[16.92,79.5]]);
-  const BASES={'Esri satellite':L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,maxNativeZoom:18,attribution:'Imagery &copy; Esri, Maxar, Earthstar Geographics'}).addTo(map),
-    'Google Satellite':L.tileLayer('https://mt{s}.google.com/vt/lyrs=s&x={x}&y={y}&z={z}',{subdomains:'0123',maxZoom:19,attribution:'Imagery &copy; Google'}),
+  const BASES={'Esri satellite':L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,maxNativeZoom:18,attribution:'Imagery &copy; Esri, Maxar, Earthstar Geographics'}),
+    'Google Satellite':L.tileLayer('https://mt{s}.google.com/vt/lyrs=s&x={x}&y={y}&z={z}',{subdomains:'0123',maxZoom:19,attribution:'Imagery &copy; Google'}).addTo(map),
     'Google Satellite + labels':L.tileLayer('https://mt{s}.google.com/vt/lyrs=y&x={x}&y={y}&z={z}',{subdomains:'0123',maxZoom:19,attribution:'Map data &amp; imagery &copy; Google'})};
   map.createPane('hl').style.zIndex=640;
 /* full screen button */
