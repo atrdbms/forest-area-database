@@ -152,6 +152,43 @@ const closeLb=()=>{$('lb').classList.remove('on');$('lbImg').src=''};
 $('lbX').onclick=closeLb;$('lbZ').onclick=()=>$('lbI').classList.toggle('z');
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('lb').classList.contains('on'))closeLb()});
 setSel(location.hash?location.hash.slice(1).split('/').map(decodeURIComponent):[]);
+/* ATR-DBMS app: keep topo maps on the phone for offline use (only inside the app) */
+(function(){
+  const O=window.ATROffline;if(!O||!O.hasCopy)return;
+  const small=id=>'https://drive.google.com/thumbnail?id='+id+'&sz=w480',big=id=>'https://drive.google.com/thumbnail?id='+id+'&sz=w2400';
+  const off=()=>{try{return O.isOffline()}catch(e){return!navigator.onLine}};
+  const has=u=>{try{return O.hasCopy(u)}catch(e){return false}};
+  const st=document.createElement('style');
+  st.textContent='.offbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:4px 0 14px}.offbar small{color:#555}.card.saved .th::after{content:"✓ Offline";position:absolute;left:6px;top:6px;background:#2e7d32;color:#fff;font:600 11px/1 system-ui,sans-serif;padding:4px 6px;border-radius:10px}.card .th{position:relative}';
+  document.head.appendChild(st);
+  const bar=document.createElement('div');bar.className='offbar';
+  bar.innerHTML='<button type="button" id="offSave">Save these maps for offline</button><small id="offMsg"></small>';
+  $('kpis').before(bar);
+  let busy=false,stop=false;
+  function shown(){return [...new Set([...document.querySelectorAll('#out [data-lb]')].map(b=>b.dataset.lb))]}
+  function mark(){const ids=shown();let n=0;
+    document.querySelectorAll('#out .card').forEach(c=>{const b=c.querySelector('[data-lb]');const ok=b&&has(big(b.dataset.lb));c.classList.toggle('saved',ok);if(ok)n++});
+    if(busy)return;
+    const left=ids.length-n;
+    $('offSave').disabled=!left||off();
+    $('offMsg').textContent=!ids.length?'':!left?'All '+ids.length+' maps shown here open offline (tap a picture).':
+      n+' of '+ids.length+' maps shown here are saved for offline. '+(off()?'Connect to the internet to save the rest.':'Saving the rest uses about '+Math.max(1,Math.round(left*0.8))+' MB (about 0.8 MB per map). Pick a range, section or beat first to save only those.')}
+  new MutationObserver(()=>setTimeout(mark,0)).observe($('out'),{childList:true});
+  $('offSave').addEventListener('click',async()=>{
+    if(busy){stop=true;return}
+    const todo=shown().filter(id=>!has(big(id)));busy=true;stop=false;$('offSave').textContent='Stop';
+    let done=0;
+    for(const id of todo){if(stop||off())break;
+      $('offMsg').textContent='Saving map '+(done+1)+' of '+todo.length+'… Keep this page open.';
+      try{await fetch(big(id),{mode:'no-cors'});await fetch(small(id),{mode:'no-cors'})}catch(e){}
+      done++;}
+    busy=false;$('offSave').textContent='Save these maps for offline';mark();
+    if(!stop&&done)$('offMsg').textContent=done+' maps saved. They now open offline (tap a picture).'});
+  // small pictures of every map, once, so the list shows offline (about 15 MB for all 321)
+  setTimeout(async()=>{for(const m of TOPO){if(off())return;if(has(small(m.id)))continue;try{await fetch(small(m.id),{mode:'no-cors'})}catch(e){}}},2500);
+  mark();
+})();
+
 </script>
 </body>
 </html>
