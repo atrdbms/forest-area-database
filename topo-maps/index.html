@@ -104,7 +104,7 @@ footer a{color:var(--gold)}
   <p class="note" style="margin-top:22px">No beat map in the folder for: Mangalithanda beat (Kambalapally section). Guvvalagutta beat has two files in Drive (“Guvalagutta” and “Guvvalagutta”); both are listed.</p>
 </div></main>
 
-<div id="lb" role="dialog" aria-modal="true" aria-label="Map preview"><div class="bar"><b id="lbT"></b><button class="ghost" id="lbZ" type="button" style="color:#fff">Zoom</button><a id="lbO" target="_blank" rel="noopener">Open in Drive</a><button class="ghost" id="lbX" type="button" style="color:#fff">Close</button></div><div class="im" id="lbI"><img id="lbImg" alt=""></div></div>
+<div id="lb" role="dialog" aria-modal="true" aria-label="Map preview"><div class="bar"><b id="lbT"></b><small id="lbQ" style="opacity:.8"></small><button class="ghost" id="lbZ" type="button" style="color:#fff">Zoom</button><a id="lbO" target="_blank" rel="noopener">Open in Drive</a><button class="ghost" id="lbX" type="button" style="color:#fff">Close</button></div><div class="im" id="lbI"><img id="lbImg" alt=""></div></div>
 
 <footer class="band"><div class="wrap">
   <span>Amrabad Tiger Reserve · Forest Area Management System</span>
@@ -145,10 +145,18 @@ function render(){const s=sel(),q=$('q').value.trim().toLowerCase();
   $('out').innerHTML=ORD.map(l=>'<h3>'+LV[l]+' maps<small>'+by[l].length+(l===ORD[s.length-1]?where:'')+'</small></h3>'+
     (by[l].length?'<div class="cards">'+by[l].map(card).join('')+'</div>':'<p class="empty">No '+LV[l].toLowerCase()+' map matches.</p>')).join('');
   const h=s.length?'#'+s.map(encodeURIComponent).join('/'):'';if(location.hash!==h)history.replaceState(null,'',h||location.pathname)}
+/* online: swap the quick preview for a sharp, full-detail copy of the sheet */
+let lbId='';
+function lbHd(id){const O=window.ATROffline;let off=!navigator.onLine;try{if(O&&O.isOffline)off=O.isOffline()}catch(e){}
+  const q=$('lbQ');if(off){q.textContent='Offline copy';return}
+  q.textContent='Loading clear copy…';const im=new Image();
+  im.onload=()=>{if(lbId!==id)return;$('lbImg').src=im.src;q.textContent='Clear copy'};
+  im.onerror=()=>{if(lbId===id)q.textContent=''};
+  im.src='https://drive.google.com/thumbnail?id='+id+'&sz=w6000'}
 $('out').addEventListener('click',e=>{const p=e.target.closest('[data-p]');if(p){setSel(JSON.parse(p.dataset.p));window.scrollTo({top:$('fD').getBoundingClientRect().top+scrollY-90});return}
-  const b=e.target.closest('[data-lb]');if(b){$('lbT').textContent=b.dataset.t;$('lbImg').src='https://drive.google.com/thumbnail?id='+b.dataset.lb+'&sz=w2400';$('lbImg').alt=b.dataset.t;
+  const b=e.target.closest('[data-lb]');if(b){$('lbT').textContent=b.dataset.t;lbId=b.dataset.lb;$('lbImg').src='https://drive.google.com/thumbnail?id='+lbId+'&sz=w2400';$('lbImg').alt=b.dataset.t;lbHd(lbId);
     $('lbO').href='https://drive.google.com/file/d/'+b.dataset.lb+'/view';$('lbI').classList.remove('z');$('lb').classList.add('on');$('lbX').focus()}});
-const closeLb=()=>{$('lb').classList.remove('on');$('lbImg').src=''};
+const closeLb=()=>{lbId='';$('lbQ').textContent='';$('lb').classList.remove('on');$('lbImg').src=''};
 $('lbX').onclick=closeLb;$('lbZ').onclick=()=>$('lbI').classList.toggle('z');
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('lb').classList.contains('on'))closeLb()});
 setSel(location.hash?location.hash.slice(1).split('/').map(decodeURIComponent):[]);
