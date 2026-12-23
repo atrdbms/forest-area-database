@@ -135,8 +135,8 @@ html{scroll-padding-top:calc(var(--pinh,56px) + 10px)}
   <div id="map" role="region" aria-label="Map of candidate clearings"></div>
   <div class="ctl">
     <h3>Background image</h3>
-    <div class="seg" id="baseSeg"><button data-b="hires" aria-pressed="true">Detailed</button><button data-b="none" aria-pressed="false">None</button><button data-b="2018" aria-pressed="false">Jan 2018</button><button data-b="2026" aria-pressed="false">Jan 2026</button></div>
-    <p class="note" style="margin:6px 0 10px;font-size:12px;color:#5b6b60">Detailed: sharp satellite photo (Esri World Imagery, date varies by place). Jan 2018 / Jan 2026: the Sentinel-2 images used for detection, 10 m pixels, so they blur when zoomed in.</p>
+    <div class="seg" id="baseSeg"><button data-b="hires" aria-pressed="true">Detailed</button><button data-b="none" aria-pressed="false">None</button><button data-b="2018" aria-pressed="false">Jan 2018</button><button data-b="2026" aria-pressed="false">Jan 2026</button><button data-b="carto" aria-pressed="false">Cartosat 2005–07</button></div>
+    <p class="note" style="margin:6px 0 10px;font-size:12px;color:#5b6b60">Detailed: sharp satellite photo (Esri World Imagery, date varies by place). Jan 2018 / Jan 2026: the Sentinel-2 images used for detection, 10 m pixels, so they blur when zoomed in. Cartosat: black and white Cartosat-1 photo (ISRO/NRSC, 2.5 m), taken November 2005 to April 2007, to see which existing cultivation was already there then. Some areas, mainly in Nagarjunasagar range, have no Cartosat photo.</p>
     <h3>Boundaries</h3>
     <label><input type="checkbox" data-l="range" checked> Range</label>
     <label><input type="checkbox" data-l="section"> Section</label>
@@ -173,6 +173,7 @@ html{scroll-padding-top:calc(var(--pinh,56px) + 10px)}
   <select id="cKind" aria-label="Type"><option value="">Fields and built-up</option><option value="crop">Fields only</option><option value="built">Built-up only</option></select>
   <select id="cRofr" aria-label="Next to RoFR"><option value="">With and without RoFR nearby</option><option value="no">Not touching RoFR</option><option value="yes">Touching RoFR</option></select>
   <button class="b" id="cCsv">Copy list (CSV)</button>
+  <button class="b ghost" id="cCarto" type="button">See on Cartosat map (2005–07)</button>
   <button class="b ghost" id="cKml">Copy as KML for Google Earth</button>
   <span class="msg" id="cMsg" role="status"></span>
 </div>
@@ -239,11 +240,15 @@ map.createPane('patches').style.zIndex=650;
   document.addEventListener('keydown',e=>{if(e.key==='Escape'&&box.classList.contains('fs-on'))set(false)});
   return w;}});new FS().addTo(map);})();
 
-const bases={hires:L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,maxNativeZoom:18,attribution:'Imagery &copy; Esri, Maxar, Earthstar Geographics'}),2018:L.imageOverlay('enc/base_2018.jpg',BB,{attribution:'Sentinel-2 (Copernicus)'}),2026:L.imageOverlay('enc/base_2026.jpg',BB,{attribution:'Sentinel-2 (Copernicus)'})};
+const bases={hires:L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,maxNativeZoom:18,attribution:'Imagery &copy; Esri, Maxar, Earthstar Geographics'}),2018:L.imageOverlay('enc/base_2018.jpg',BB,{attribution:'Sentinel-2 (Copernicus)'}),2026:L.imageOverlay('enc/base_2026.jpg',BB,{attribution:'Sentinel-2 (Copernicus)'}),
+  // Cartosat-1 tiles are published by the RoFR site (atrdbms/atr-rofr); the ATR-DBMS app serves the same address from its built-in copy when offline.
+  carto:L.tileLayer('https://atrdbms.github.io/atr-rofr/cartosat/{z}/{x}/{y}.webp',{maxZoom:19,minNativeZoom:9,maxNativeZoom:15,bounds:[[15.76,77.76],[17.11,79.48]],attribution:'Cartosat-1 &copy; ISRO/NRSC'})};
 bases.hires.addTo(map);
 document.querySelectorAll('#baseSeg button').forEach(b=>b.onclick=()=>{
   document.querySelectorAll('#baseSeg button').forEach(x=>x.setAttribute('aria-pressed',x===b));
-  Object.values(bases).forEach(l=>map.removeLayer(l)); if(bases[b.dataset.b]) bases[b.dataset.b].addTo(map).bringToBack();});
+  Object.values(bases).forEach(l=>map.removeLayer(l)); const l=bases[b.dataset.b]; if(!l) return; l.addTo(map);
+  // Only the image overlays share a pane with the boundaries. Sending a tile layer back would put it under the offline satellite tiles that atr-guard.js adds.
+  if(l instanceof L.ImageOverlay) l.bringToBack();});
 const layers={};
 const patchLayer=L.layerGroup().addTo(map);
 /* Ground-check details entered by beat officers in the Beat Information Book.
@@ -303,7 +308,7 @@ function highlight(lv,u){
   const bb=top.getBounds();
   L.marker(bb.getCenter(),{pane:'hl',interactive:false,keyboard:false,icon:L.divIcon({className:'',iconSize:null,html:`<div class="hl-lab">${esc(name)}${f.length>1&&lv!=='range'?` (${f.length} parts)`:''}</div>`})}).addTo(hlLayer);
   hlClear.addTo(map);
-  const hb=document.querySelector('#baseSeg button[data-b="hires"]');if(hb&&hb.getAttribute('aria-pressed')!=='true')hb.click();
+  const hb=document.querySelector('#baseSeg button[data-b="hires"]');if(hb&&!document.querySelector('#baseSeg button[data-b="hires"][aria-pressed=true],#baseSeg button[data-b="carto"][aria-pressed=true]'))hb.click();
   document.getElementById('mapsec').scrollIntoView({behavior:'smooth'});
   setTimeout(()=>{map.invalidateSize();map.fitBounds(bb,{padding:[40,40],maxZoom:16})},350);}
 document.addEventListener('click',e=>{const b=e.target.closest('.unit');if(!b)return;e.stopPropagation();e.preventDefault();
@@ -405,6 +410,10 @@ function cult(list){CU=list;
   const l=L.geoJSON({type:'FeatureCollection',features:CU.map(c=>({type:'Feature',properties:c,geometry:c.geom}))},{style:f=>({color:CK[f.properties.kind][1],weight:1.2,fillColor:CK[f.properties.kind][1],fillOpacity:.3}),
     onEachFeature:(f,ly)=>{const c=f.properties;cMarks[c.id]=ly;ly.bindPopup(()=>`<b>${esc(c.id)}</b> · existing ${c.kind==='crop'?'field':'built-up area'}, ${c.area} ha<br>Compt <b>${esc(c.compt)}</b> · ${esc(c.beat)} beat · ${esc(c.section)} section · ${esc(c.range)} range<br>${c.next_to_rofr?'<b style="color:var(--rofr)">Touches an RoFR patta parcel</b><br>':''}Already present in 2021 land cover (ESA WorldCover)${gvHTML(c.id)}${geoLinks(c.lat,c.lon)}`,{maxWidth:320})}});
   cultLayer.clearLayers();l.addTo(cultLayer);
+  document.getElementById('cCarto').onclick=()=>{
+    const sc=document.getElementById('showCult');if(!sc.checked){sc.checked=true;cultLayer.addTo(map);}
+    document.querySelector('#baseSeg button[data-b="carto"]').click();
+    document.getElementById('mapsec').scrollIntoView({behavior:'smooth'});};
   document.getElementById('showCult').onchange=e=>e.target.checked?cultLayer.addTo(map):map.removeLayer(cultLayer);
   const rs=[...new Set(CU.map(c=>c.range).filter(Boolean))].sort();
   document.getElementById('cRange').insertAdjacentHTML('beforeend',rs.map(r=>`<option>${esc(r)}</option>`).join(''));
