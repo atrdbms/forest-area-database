@@ -11,7 +11,7 @@ def norm(s):
     return re.sub(r'[^a-z0-9]','',s)
 ALIAS={'chinapallysi':'chintapallysi','chitapallysii':'chintapallysii','cherkuru':'cherkur','bhudevipaya':'budevipaya',
  'gangadevigutta':'gangadevi','kakunithanda':'kakunutithanda','kasarajupally':'kasarajupalli','mallannagattu':'mallanagattu',
- 'nallachelumula':'nallachelamala','ramaterdhampaya':'ramateerdham','thukinuthala':'tunikinuthala','guvalagutta':'guvvalagutta',
+ 'nallachelumula':'nallachelamala','ramaterdhampaya':'ramateerdham','thukinuthala':'tunikinuthala','mangalithandaguvalagutta':'mangalithanda',
  'nagarjunasagardiv':'nagarjunasagar','achampetdiv':'achampet','amrabaddiv':'amrabad'}
 for k in list(ALIAS):
     if k.startswith('yeddulagudem'):pass
