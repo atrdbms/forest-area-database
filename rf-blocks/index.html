@@ -11,11 +11,13 @@
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;font:14px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--ink);background:var(--bg)}
 header{display:flex;align-items:center;gap:16px;padding:10px 16px;border-bottom:1px solid var(--line);background:#fff;flex-wrap:wrap}
+header .logos{display:flex;gap:8px}header .logos img{width:40px;height:40px;object-fit:contain}
 header h1{font-size:17px;margin:0;font-weight:650}
 header nav{margin-left:auto;display:flex;gap:14px}
 header nav a{color:var(--acc);text-decoration:none}
 header nav a:hover{text-decoration:underline}
-.wrap{display:flex;height:calc(100% - 50px)}
+body{display:flex;flex-direction:column}
+.wrap{display:flex;flex:1;min-height:0}
 aside{width:300px;flex:none;display:flex;flex-direction:column;border-right:1px solid var(--line);background:#fff}
 .info{padding:12px 14px;border-bottom:1px solid var(--line);min-height:96px;max-height:55vh;overflow:auto}
 .info .nm{font-size:18px;font-weight:650}
@@ -39,7 +41,7 @@ aside{width:300px;flex:none;display:flex;flex-direction:column;border-right:1px 
 .lbl:before{display:none}
 button{font:inherit;padding:5px 10px;border:1px solid var(--line);background:#fff;border-radius:6px;cursor:pointer}
 button:hover{background:#f3f3ef}
-@media (max-width:720px){.bases{font-size:12px;padding:4px 6px}.bases label{padding:0}.wrap{flex-direction:column-reverse;height:auto}#map{height:62vh;flex:none}aside{width:auto;max-height:none}.list{max-height:40vh}}
+@media (max-width:720px){.bases{font-size:12px;padding:4px 6px}.bases label{padding:0}body{display:block}.wrap{flex-direction:column-reverse;height:auto}#map{height:62vh;flex:none}aside{width:auto;max-height:none}.list{max-height:40vh}}
 .docs{margin-top:10px;padding-top:8px;border-top:1px solid var(--line)}.docs .dh{font-weight:650;margin-bottom:4px}.nf{margin:0 0 8px}.docs ul{margin:0 0 6px;padding-left:18px}.docs li{margin:2px 0}.docs a{color:var(--acc)}
 .bases .lbtn{display:none;font:inherit;font-weight:600;padding:6px 10px;border:0;background:#fff;cursor:pointer;min-height:36px}
 @media (max-width:720px){.bases{padding:0}.bases .lbtn{display:block}.bases .body{display:none;padding:4px 8px 6px}.bases.open .body{display:block}
@@ -48,6 +50,7 @@ header{gap:6px 12px;padding:8px 12px}header>span{display:none}header nav{margin-
 </head>
 <body>
 <header>
+  <div class="logos"><img src="../topo-maps/emblem2.png" alt="Government of Telangana emblem"><img src="../telangana-rising.png" alt="Telangana Rising logo"><img src="../topo-maps/emblem1.png" alt="Amrabad Tiger Reserve logo"></div>
   <h1>RF BLOCKS</h1>
   <span style="color:var(--muted)">Click a block on the map or in the list to highlight its boundary</span>
   <nav><a href="https://drive.google.com/drive/folders/1GNA_ZpLi0tjfBgxaP6yDDTflWk4cjGrW" target="_blank" rel="noopener">All RF notifications</a><a href="https://drive.google.com/file/d/15NYnM4_o1V26EGGx7vB-j7qGZxOYDybl/view" target="_blank" rel="noopener">Blocks compendium</a><a href="../">Forest area site</a><a href="../encroachment/">Encroachment map</a><a href="../topo-maps/">Topo Maps</a></nav>
