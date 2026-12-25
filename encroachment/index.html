@@ -233,6 +233,9 @@ const BB=[[15.996276,78.090261],[16.827239,79.445162]];
 let P=[],B=null,R=null,Z=null,show={older:true,middle:true,recent:true,rofr:true};
 const map=L.map('map',{zoomSnap:.5,preferCanvas:false,maxZoom:19}).fitBounds([[16.0,78.1],[16.82,79.44]]);
 map.createPane('patches').style.zIndex=650;
+// Cultivation and RoFR parcels stay above the boundaries whatever order they are switched on, so a tap on a field opens the field and not the compartment under it.
+map.createPane('cult').style.zIndex=450;
+map.createPane('rofr').style.zIndex=460;
 /* full screen button */
 (function(){const box=document.querySelector('.mapbox');const FS=L.Control.extend({options:{position:'topleft'},onAdd(){const w=L.DomUtil.create('div','leaflet-bar');const b=L.DomUtil.create('button','fs-btn',w);b.type='button';b.title='Full screen';b.setAttribute('aria-label','Full screen');b.textContent='⛶';
   L.DomEvent.disableClickPropagation(w);
@@ -330,7 +333,7 @@ function bLayer(key){
   if(layers[key]) return layers[key];
   let fc,st,lab;
   if(key==='pa'||key==='buffer') return layers[key]=L.geoJSON(Z[key],{interactive:false,style:key==='pa'?{color:'#ff3d00',weight:3,dashArray:'10 6',fillColor:'#ff3d00',fillOpacity:.08}:{color:'#00e5ff',weight:3,dashArray:'4 5',fillColor:'#00e5ff',fillOpacity:.12}});
-  if(key==='rofr') return layers[key]=L.geoJSON({type:'FeatureCollection',features:R.features.filter(f=>!f.properties.big)},{style:f=>f.properties.big?{color:'#4cd964',weight:2,dashArray:'6 5',fillOpacity:0}:{color:'#4cd964',weight:1.2,fillColor:'#4cd964',fillOpacity:.25},onEachFeature:(f,ly)=>ly.bindPopup(f.properties.big?`<b>Large RoFR parcel, ${esc(f.properties.ha)} ha</b> (${esc(f.properties.year)} list)<br>Too big for one family's patta (the limit is 4 ha), so this is probably a community claim or a mapping error. It is not used to clear patches; please check it.`:`<b>RoFR patta land</b><br>Granted ${esc(f.properties.year)} · ${esc(f.properties.ha)} ha`)});
+  if(key==='rofr') return layers[key]=L.geoJSON({type:'FeatureCollection',features:R.features.filter(f=>!f.properties.big)},{pane:'rofr',style:f=>f.properties.big?{color:'#4cd964',weight:2,dashArray:'6 5',fillOpacity:0}:{color:'#4cd964',weight:1.2,fillColor:'#4cd964',fillOpacity:.25},onEachFeature:(f,ly)=>ly.bindPopup(f.properties.big?`<b>Large RoFR parcel, ${esc(f.properties.ha)} ha</b> (${esc(f.properties.year)} list)<br>Too big for one family's patta (the limit is 4 ha), so this is probably a community claim or a mapping error. It is not used to clear patches; please check it.`:`<b>RoFR patta land</b><br>Granted ${esc(f.properties.year)} · ${esc(f.properties.ha)} ha`)});
   if(key==='encl'){fc={type:'FeatureCollection',features:B.compt.features.filter(f=>f.properties.R_BLOCK==='ENCL')};st={color:'#9ad0ff',weight:1.5,dashArray:'4 3',fillColor:'#9ad0ff',fillOpacity:.15};}
   else if(key==='compt'){fc={type:'FeatureCollection',features:B.compt.features.filter(f=>f.properties.R_BLOCK!=='ENCL')};st={color:'#b8f5b0',weight:.7,fillOpacity:0};}
   else if(key==='beat'){fc=B.beat;st={color:'#ffe08a',weight:1,fillOpacity:0};}
@@ -409,7 +412,7 @@ const CK={crop:['Field','#ffd400'],built:['Built-up','#00bcd4']};
 function cRows(){const r=document.getElementById('cRange').value,k=document.getElementById('cKind').value,n=document.getElementById('cRofr').value;
   return CU.filter(c=>(!r||c.range===r)&&(!k||c.kind===k)&&(!n||(n==='yes')===c.next_to_rofr));}
 function cult(list){CU=list;
-  const l=L.geoJSON({type:'FeatureCollection',features:CU.map(c=>({type:'Feature',properties:c,geometry:c.geom}))},{style:f=>({color:CK[f.properties.kind][1],weight:1.2,fillColor:CK[f.properties.kind][1],fillOpacity:.3}),
+  const l=L.geoJSON({type:'FeatureCollection',features:CU.map(c=>({type:'Feature',properties:c,geometry:c.geom}))},{pane:'cult',style:f=>({color:CK[f.properties.kind][1],weight:1.2,fillColor:CK[f.properties.kind][1],fillOpacity:.3}),
     onEachFeature:(f,ly)=>{const c=f.properties;cMarks[c.id]=ly;ly.bindPopup(()=>`<b>${esc(c.id)}</b> · existing ${c.kind==='crop'?'field':'built-up area'}, ${c.area} ha<br>Compt <b>${esc(c.compt)}</b> · ${esc(c.beat)} beat · ${esc(c.section)} section · ${esc(c.range)} range<br>${c.next_to_rofr?'<b style="color:var(--rofr)">Touches an RoFR patta parcel</b><br>':''}Already present in 2021 land cover (ESA WorldCover)${gvHTML(c.id)}${geoLinks(c.lat,c.lon)}`,{maxWidth:320})}});
   cultLayer.clearLayers();l.addTo(cultLayer);
   document.getElementById('cCarto').onclick=()=>{
