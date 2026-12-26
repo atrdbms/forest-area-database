@@ -283,6 +283,8 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 // Coordinates with links to open the spot in Google Maps and Google Earth (web on desktop, the Earth app on phones when installed).
 const geoLinks=(lat,lon)=>`${lat}, ${lon}<br>Open in <a href="https://maps.google.com/?q=${lat},${lon}&t=k" target="_blank" rel="noopener">Google Maps</a> · <a href="https://earth.google.com/web/search/${lat},${lon}/@${lat},${lon},0a,1500d,35y,0h,0t,0r" target="_blank" rel="noopener">Google Earth</a>`;
 const BB=[[15.996276,78.090261],[16.827239,79.445162]];
+/* Only the signed-in officer's own beat, section, range or division (atr-dbms/assets/atr-guard.js) */
+const OWN_AREA=window.ATRScope||{all:true,covers:()=>true,hasPoint:()=>true,filter:l=>l};
 let P=[],B=null,R=null,Z=null,show={older:true,middle:true,recent:true,rofr:true};
 const map=L.map('map',{zoomSnap:.5,preferCanvas:false,maxZoom:19}).fitBounds([[16.0,78.1],[16.82,79.44]]);
 map.createPane('patches').style.zIndex=650;
@@ -341,9 +343,10 @@ function evArea(id){id=String(id).trim().toUpperCase();let x;
   if(x=AL.find(p=>p.id===id))return {...x,kind:'ALERT',what:'Weekly satellite alert'};
   if(x=CU.find(p=>p.id===id))return {...x,kind:'CULT',what:x.kind==='crop'?'Existing field':'Existing built-up area'};
   return null}
-function evRows(){return Object.values(GV).map(g=>({g,a:evArea(g.id)||{}})).filter(x=>!evShow||evKind(x.g)===evShow).sort((x,y)=>String(y.g.on||'').localeCompare(String(x.g.on||''))||String(y.g.saved||'').localeCompare(String(x.g.saved||'')))}
+const evMine=()=>Object.values(GV).filter(g=>OWN_AREA.all||evArea(g.id)||g.beat&&OWN_AREA.covers({beat:g.beat,range:g.range}));
+function evRows(){return evMine().map(g=>({g,a:evArea(g.id)||{}})).filter(x=>!evShow||evKind(x.g)===evShow).sort((x,y)=>String(y.g.on||'').localeCompare(String(x.g.on||''))||String(y.g.saved||'').localeCompare(String(x.g.saved||'')))}
 const evKind=g=>EV_KINDS.includes(g.found)?g.found:'Others';
-function evList(){const all=Object.values(GV),n=k=>all.filter(g=>evKind(g)===k).length;
+function evList(){const all=evMine(),n=k=>all.filter(g=>evKind(g)===k).length;
   $('evChips').innerHTML=all.length?[['','All'],...EV_KINDS.map(k=>[k,k])].map(([k,l])=>`<button type="button" class="b ghost" data-k="${esc(k)}" aria-pressed="${evShow===k}">${esc(l)}: ${k?n(k):all.length}</button>`).join(''):'';
   $('evChips').querySelectorAll('button').forEach(b=>b.onclick=()=>{evShow=b.dataset.k;evList()});
   const r=evRows();
@@ -536,7 +539,7 @@ function showAlertsOnMap(list){const pts=list.map(a=>[a.lat,a.lon]);document.get
   if(pts.length===1)map.setView(pts[0],16);else if(pts.length)map.fitBounds(pts,{padding:[60,60],maxZoom:15});
   if(pts.length===1)setTimeout(()=>aMarkers[list[0].id].openPopup(),500);}
 function weekly(W){
-  const ALL=W.alerts||[],A=AL=ALL.filter(a=>a.status!=='pending'),np_=ALL.length-A.length,nw=A.filter(a=>a.new&&!a.rofr),run=(W.runs||[])[0]||{};
+  const ALL=OWN_AREA.filter(W.alerts||[]),A=AL=ALL.filter(a=>a.status!=='pending'),np_=ALL.length-A.length,nw=A.filter(a=>a.new&&!a.rofr),run=(W.runs||[])[0]||{};
   alertLayer.clearLayers();
   for(const a of A){const poly=L.geoJSON(a.geom,{pane:'patches',style:{color:'#fff',weight:2,fillColor:a.rofr?'#2e9d4a':'#d6008f',fillOpacity:.7}});
     const m=L.marker([a.lat,a.lon],{pane:'patches',icon:L.divIcon({className:'',html:`<div class="pulse ${a.rofr?'rofr':a.new?'':'old'}"></div>`,iconSize:[22,22],iconAnchor:[11,11]}),title:a.id});
@@ -566,7 +569,7 @@ const cultLayer=L.layerGroup().addTo(map);let CU=[];const cMarks={};
 const CK={crop:['Field','#ffd400'],built:['Built-up','#00bcd4']};
 function cRows(){const k=document.getElementById('cKind').value,n=document.getElementById('cRofr').value;
   return CU.filter(c=>inUnit('c',c)&&(!k||c.kind===k)&&(!n||(n==='yes')===c.next_to_rofr));}
-function cult(list){CU=list;
+function cult(list){CU=OWN_AREA.filter(list);
   const l=L.geoJSON({type:'FeatureCollection',features:CU.map(c=>({type:'Feature',properties:c,geometry:c.geom}))},{pane:'cult',style:f=>({color:CK[f.properties.kind][1],weight:1.2,fillColor:CK[f.properties.kind][1],fillOpacity:.3}),
     onEachFeature:(f,ly)=>{const c=f.properties;cMarks[c.id]=ly;ly.bindPopup(()=>`<b>${esc(c.id)}</b> · existing ${c.kind==='crop'?'field':'built-up area'}, ${c.area} ha<br>Compt <b>${esc(c.compt)}</b> · ${esc(c.beat)} beat · ${esc(c.section)} section · ${esc(c.range)} range<br>${c.next_to_rofr?'<b style="color:var(--rofr)">Touches an RoFR patta parcel</b><br>':''}Already present in 2021 land cover (ESA WorldCover)${gvHTML(c.id)}${geoLinks(c.lat,c.lon)}`,{maxWidth:320})}});
   cultLayer.clearLayers();l.addTo(cultLayer);
@@ -593,14 +596,14 @@ document.getElementById('cKml').onclick=async()=>{const a=cRows();const ring=r=>
 (async()=>{
   try{
     const [p,b]=await Promise.all([fetch('enc/patches.json').then(r=>r.json()),fetch('enc/bounds.json').then(r=>r.json())]);
-    P=p;B=b;
+    P=OWN_AREA.filter(p);B=b;
   }catch(e){document.getElementById('listNote').textContent='The data files could not be loaded. Reload the page.';return}
   unitFilter('f',P,renderList);
   const nE=P.filter(p=>!p.rofr).length;
   document.getElementById('headline').textContent=`Satellite check finds ${nE} possible new clearings inside ATR forest compartments since 2018`;
   ages();syncLayers();drawPatches();renderList();gvLoad();
   fetch('enc/zones.json').then(r=>r.json()).then(j=>{Z=j;syncLayers()}).catch(()=>{});
-  fetch('enc/rofr.json').then(r=>r.json()).then(j=>{R=j;syncLayers()}).catch(()=>{});
+  fetch('enc/rofr.json').then(r=>r.json()).then(j=>{R=OWN_AREA.all?j:{...j,features:j.features.filter(f=>{const g=f.geometry,c=(g.type==='Polygon'?g.coordinates:g.coordinates[0])[0][0];return OWN_AREA.hasPoint(c[1],c[0])})};syncLayers()}).catch(()=>{});
   fetch('enc/cultivation.json').then(r=>r.json()).then(cult).catch(()=>{document.getElementById('cultNote').textContent='The cultivation layer could not be loaded.'});
   fetch('enc/alerts.json',{cache:'no-cache'}).then(r=>r.json()).then(weekly).catch(()=>{document.getElementById('weeklyNote').textContent='No weekly check has run yet.'});
 })();

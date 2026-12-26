@@ -178,7 +178,10 @@ function select(l,zoom){
 function clearSel(){sel=null;restyle();document.querySelectorAll('.item.on').forEach(e=>e.classList.remove('on'));
   document.getElementById('info').innerHTML='<div class="sub">No block selected.</div>';history.replaceState(null,'',location.pathname);}
 
+/* Only the signed-in officer's blocks that touch the own beats (atr-dbms/assets/atr-guard.js) */
+const OWN_AREA=window.ATRScope||{all:true,covers:()=>true,hasPoint:()=>true,filter:l=>l};
 fetch('blocks.json').then(r=>r.json()).then(d=>{
+  if(!OWN_AREA.all)d.features=d.features.filter(f=>(f.properties.beats||[]).some(b=>OWN_AREA.covers({beat:b,range:(f.properties.ranges||[])[0]})));
   setTimeout(()=>loadLive(d.features.map(f=>f.properties.name),()=>{if(sel){const l=sel;sel=null;select(l,false)}}),0);
   // draw big blocks first so small ones sit on top and stay clickable
   d.features.sort((a,b)=>b.properties.ha-a.properties.ha);
@@ -187,7 +190,7 @@ fetch('blocks.json').then(r=>r.json()).then(d=>{
     l.bindTooltip(f.properties.name,{permanent:true,direction:'center',className:'lbl'});
     l.on('click',e=>{L.DomEvent.stopPropagation(e);select(l,false)});
   }}).addTo(map);
-  map.fitBounds(gj.getBounds());
+  if(d.features.length)map.fitBounds(gj.getBounds());
   restyle();
   const tot=d.features.reduce((s,f)=>s+f.properties.ha,0);
   document.getElementById('tot').textContent=`${d.features.length} blocks, ${fmt(tot)} ha in total.`;
