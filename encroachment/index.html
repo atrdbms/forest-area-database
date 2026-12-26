@@ -221,6 +221,8 @@ html{scroll-padding-top:calc(var(--pinh,56px) + 10px)}
 <p class="note" id="cultNote"></p>
 <div class="row">
   <select id="cRange" aria-label="Range"><option value="">All ranges</option></select>
+  <select id="cSection" aria-label="Section"><option value="">All sections</option></select>
+  <select id="cBeat" aria-label="Beat"><option value="">All beats</option></select>
   <select id="cKind" aria-label="Type"><option value="">Fields and built-up</option><option value="crop">Fields only</option><option value="built">Built-up only</option></select>
   <select id="cRofr" aria-label="Next to RoFR"><option value="">With and without RoFR nearby</option><option value="no">Not touching RoFR</option><option value="yes">Touching RoFR</option></select>
   <button class="b" id="cCsv">Copy list (CSV)</button>
@@ -239,6 +241,8 @@ html{scroll-padding-top:calc(var(--pinh,56px) + 10px)}
 <p class="note" id="listNote"></p>
 <div class="row">
   <select id="fRange" aria-label="Range"><option value="">All ranges</option></select>
+  <select id="fSection" aria-label="Section"><option value="">All sections</option></select>
+  <select id="fBeat" aria-label="Beat"><option value="">All beats</option></select>
   <select id="sortBy" aria-label="Sort"><option value="score">Rank (area × change)</option><option value="area">Area</option><option value="year">Year, newest first</option><option value="compt">Range, compartment</option></select>
   <button class="b" id="copyCsv">Copy GPS list (CSV)</button>
   <button class="b ghost" id="copyKml">Copy as KML for Google Earth</button>
@@ -491,9 +495,18 @@ document.getElementById('conf').onchange=()=>{drawPatches();renderList()};
 function ages(){
   document.getElementById('ages').innerHTML=['older','middle','recent','rofr'].map(k=>{const s=P.filter(p=>K(p)===k);return `<button class="age ${k}" data-k="${k}" aria-pressed="${show[k]}"><div class="n">${s.length} patches · ${s.reduce((a,p)=>a+p.area,0).toFixed(1)} ha</div><div class="l">${LBL[k]}</div></button>`}).join('');
   document.querySelectorAll('.age').forEach(b=>b.onclick=()=>{show[b.dataset.k]=!show[b.dataset.k];ages();drawPatches();renderList()});}
+/* Range, Section and Beat choices of one list: each offers only what lies inside the choice before it */
+function unitFilter(pre,data,render){
+  const LV=[['Range','range','All ranges'],['Section','section','All sections'],['Beat','beat','All beats']],el=LV.map(l=>document.getElementById(pre+l[0]));
+  const fill=from=>{for(let i=from;i<3;i++){const cur=el[i].value;
+    const names=[...new Set(data.filter(o=>el.slice(0,i).every((e,j)=>!e.value||o[LV[j][1]]===e.value)).map(o=>o[LV[i][1]]).filter(Boolean))].sort();
+    el[i].innerHTML=`<option value="">${LV[i][2]}</option>`+names.map(n=>`<option>${esc(n)}</option>`).join('');
+    el[i].value=names.includes(cur)?cur:'';}};
+  el.forEach((e,i)=>e.onchange=()=>{fill(i+1);render()});fill(0);}
+const inUnit=(pre,o)=>['Range','Section','Beat'].every(l=>{const v=document.getElementById(pre+l).value;return !v||o[l.toLowerCase()]===v});
 function rows(){
-  const r=document.getElementById('fRange').value,conf=document.getElementById('conf').value,s=document.getElementById('sortBy').value;
-  let a=P.filter(p=>show[K(p)]&&(!r||p.range===r)&&(!conf||p.conf===conf));
+  const conf=document.getElementById('conf').value,s=document.getElementById('sortBy').value;
+  let a=P.filter(p=>show[K(p)]&&inUnit('f',p)&&(!conf||p.conf===conf));
   const f={score:(x,y)=>y.score-x.score,area:(x,y)=>y.area-x.area,year:(x,y)=>y.year-x.year||y.score-x.score,compt:(x,y)=>x.range.localeCompare(y.range)||(+x.compt)-(+y.compt)}[s];
   return a.sort(f);}
 function renderList(){
@@ -501,7 +514,7 @@ function renderList(){
   document.getElementById('listNote').textContent=`${a.length} of ${P.length} patches shown, ${a.reduce((t,p)=>t+p.area,0).toFixed(1)} ha. Tap a row to find it on the map, or tap a range, section, beat or compartment name to outline it.`;
   document.getElementById('tbody').innerHTML=a.map(p=>`<tr data-id="${esc(p.id)}"><td><b>${esc(p.id)}</b>${gvBadge(p.id)}</td><td><span class="dot" style="background:${C[K(p)]}"></span>${p.rofr?'RoFR patta':esc(p.cls[0].toUpperCase()+p.cls.slice(1))+(p.rofr_frac>0?` <small title="${esc(rofrNote(p))}">(part RoFR ${Math.round(p.rofr_frac*100)}%)</small>`:'')}</td><td class="n">${p.year}</td><td class="hide-s"><div class="thumbs"><img loading="lazy" src="enc/chips/${esc(p.id)}_2018.jpg" alt="2018"><img loading="lazy" src="enc/chips/${esc(p.id)}_2026.jpg" alt="2026"></div></td><td class="n">${p.area.toFixed(2)}</td>${unitCells(p)}<td class="hide-s">${esc(p.conf)}</td><td class="n">${p.lat}, ${p.lon}</td></tr>`).join('');
   document.querySelectorAll('#tbody tr').forEach(tr=>tr.onclick=()=>{const p=P.find(x=>x.id===tr.dataset.id);document.getElementById('mapsec').scrollIntoView({behavior:'smooth'});map.setView([p.lat,p.lon],15);setTimeout(()=>markers[p.id]&&markers[p.id].openPopup([p.lat,p.lon]),400)});}
-['fRange','sortBy'].forEach(i=>document.getElementById(i).onchange=renderList);
+document.getElementById('sortBy').onchange=renderList;
 async function copy(txt,ok){try{await navigator.clipboard.writeText(txt);msg(ok)}catch(e){msg('Copy was blocked by the browser.')}}
 const msg=t=>{const m=document.getElementById('msg');m.textContent=t;setTimeout(()=>m.textContent='',4000)};
 document.getElementById('copyCsv').onclick=()=>{const a=rows();const q=v=>`"${String(v??'').replace(/"/g,'""')}"`;
@@ -551,8 +564,8 @@ function weekly(W){
 }
 const cultLayer=L.layerGroup().addTo(map);let CU=[];const cMarks={};
 const CK={crop:['Field','#ffd400'],built:['Built-up','#00bcd4']};
-function cRows(){const r=document.getElementById('cRange').value,k=document.getElementById('cKind').value,n=document.getElementById('cRofr').value;
-  return CU.filter(c=>(!r||c.range===r)&&(!k||c.kind===k)&&(!n||(n==='yes')===c.next_to_rofr));}
+function cRows(){const k=document.getElementById('cKind').value,n=document.getElementById('cRofr').value;
+  return CU.filter(c=>inUnit('c',c)&&(!k||c.kind===k)&&(!n||(n==='yes')===c.next_to_rofr));}
 function cult(list){CU=list;
   const l=L.geoJSON({type:'FeatureCollection',features:CU.map(c=>({type:'Feature',properties:c,geometry:c.geom}))},{pane:'cult',style:f=>({color:CK[f.properties.kind][1],weight:1.2,fillColor:CK[f.properties.kind][1],fillOpacity:.3}),
     onEachFeature:(f,ly)=>{const c=f.properties;cMarks[c.id]=ly;ly.bindPopup(()=>`<b>${esc(c.id)}</b> · existing ${c.kind==='crop'?'field':'built-up area'}, ${c.area} ha<br>Compt <b>${esc(c.compt)}</b> · ${esc(c.beat)} beat · ${esc(c.section)} section · ${esc(c.range)} range<br>${c.next_to_rofr?'<b style="color:var(--rofr)">Touches an RoFR patta parcel</b><br>':''}Already present in 2021 land cover (ESA WorldCover)${gvHTML(c.id)}${geoLinks(c.lat,c.lon)}`,{maxWidth:320})}});
@@ -562,9 +575,8 @@ function cult(list){CU=list;
     document.querySelector('#baseSeg button[data-b="carto"]').click();
     document.getElementById('mapsec').scrollIntoView({behavior:'smooth'});};
   document.getElementById('showCult').onchange=e=>e.target.checked?cultLayer.addTo(map):map.removeLayer(cultLayer);
-  const rs=[...new Set(CU.map(c=>c.range).filter(Boolean))].sort();
-  document.getElementById('cRange').insertAdjacentHTML('beforeend',rs.map(r=>`<option>${esc(r)}</option>`).join(''));
-  ['cRange','cKind','cRofr'].forEach(i=>document.getElementById(i).onchange=cList);cList();evList();}
+  unitFilter('c',CU,cList);
+  ['cKind','cRofr'].forEach(i=>document.getElementById(i).onchange=cList);cList();evList();}
 function cList(){const a=cRows(),tot=a.reduce((t,c)=>t+c.area,0),all=CU.reduce((t,c)=>t+c.area,0);
   document.getElementById('cultNote').textContent=`${CU.length} areas, ${all.toFixed(0)} ha in all. Shown: ${a.length} areas, ${tot.toFixed(1)} ha (${a.filter(c=>!c.next_to_rofr).length} not touching any RoFR parcel). Tap a row to find it on the map, or tap a range, section, beat or compartment name to outline it.`;
   const top=a.slice(0,300);
@@ -583,8 +595,7 @@ document.getElementById('cKml').onclick=async()=>{const a=cRows();const ring=r=>
     const [p,b]=await Promise.all([fetch('enc/patches.json').then(r=>r.json()),fetch('enc/bounds.json').then(r=>r.json())]);
     P=p;B=b;
   }catch(e){document.getElementById('listNote').textContent='The data files could not be loaded. Reload the page.';return}
-  const rs=[...new Set(P.map(p=>p.range))].sort();
-  document.getElementById('fRange').insertAdjacentHTML('beforeend',rs.map(r=>`<option>${esc(r)}</option>`).join(''));
+  unitFilter('f',P,renderList);
   const nE=P.filter(p=>!p.rofr).length;
   document.getElementById('headline').textContent=`Satellite check finds ${nE} possible new clearings inside ATR forest compartments since 2018`;
   ages();syncLayers();drawPatches();renderList();gvLoad();
