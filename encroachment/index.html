@@ -105,6 +105,26 @@ tbody tr{cursor:pointer}tbody tr:hover{background:var(--panel)}
 .st{display:inline-block;padding:1px 8px;border-radius:99px;font-size:12px;font-weight:700;color:#fff;background:var(--alert)}.st.confirmed{background:#7a3d6a}.st.rofr{background:var(--rofr)}
 @media(prefers-reduced-motion:reduce){#alertBar.hot,.dlg,.pulse::after{animation:none}}
 
+/* field verification */
+.ev{display:inline-block;margin-top:4px;padding:5px 12px;min-height:32px;border:1px solid var(--forest2);border-radius:99px;background:var(--forest2);color:#fff;font:600 13px Archivo,sans-serif;cursor:pointer;white-space:nowrap}
+.ev:hover{background:var(--gold);border-color:var(--gold);color:#111}
+.gvw .gv{display:table}
+span.gv.ok{color:light-dark(#1f7a3f,#7fd19a)}span.gv.bad{color:light-dark(#b83227,#ff9b90)}span.gv.chk{color:light-dark(#8a6400,#e9c35a)}
+.gvb:not(.none){color:#14201a}
+.evd{border:0;border-top:6px solid var(--gold);border-radius:12px;padding:20px;width:min(560px,calc(100vw - 24px));max-height:calc(100dvh - 24px);background:var(--bg);color:var(--ink)}
+.evd::backdrop{background:rgba(0,0,0,.55)}
+.evd label,.evd .f{display:block;font-weight:600;font-size:14px;margin-top:12px}
+.evd input,.evd select,.evd textarea,#evId{display:block;width:100%;margin-top:4px;font:16px Archivo,sans-serif;min-height:44px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
+.evd textarea{min-height:76px;resize:vertical}
+.evd .g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 12px;align-items:end}
+.evd small{display:block;font-weight:400;color:var(--mute);margin-top:3px}
+.evd .err{color:light-dark(#b83227,#ff9b90);font-weight:600;min-height:22px;margin:10px 0 0}
+.evd [hidden]{display:none}
+.evd .row{margin:12px 0 0}
+#evId{width:150px;margin:0}
+#evChips button[aria-pressed=true]{background:var(--forest2);color:#fff}
+@media(max-width:480px){.evd .g2{grid-template-columns:minmax(0,1fr)}}
+
 /* pinned section menu */
 html{scroll-padding-top:calc(var(--pinh,56px) + 10px)}
 .topnav{position:sticky;top:0;z-index:1100;background:var(--forest);border-bottom:3px solid var(--gold);box-shadow:0 2px 8px rgba(0,0,0,.25)}
@@ -126,7 +146,7 @@ html{scroll-padding-top:calc(var(--pinh,56px) + 10px)}
 <p class="sub">Sentinel-2 imagery from every January, <b>2018 to 2026</b>, compared inside the 619 forest compartments of the Amrabad, Achampet and Nagarjunasagar divisions (village enclosures excluded). Each patch is a <b>candidate for ground verification</b>, not a confirmed encroachment.</p>
 </div></header>
 <div class="topnav">
-<nav aria-label="Sections"><a href="#mapsec">Map</a><a href="#weekly">Weekly alerts</a><a href="#cult">Existing cultivation</a><a href="#list">Verification list</a><a href="#method">How it was found</a><a href="../">Forest area site</a><a href="../rf-blocks/">RF BLOCKS</a><a href="../topo-maps/">Topo Maps</a></nav>
+<nav aria-label="Sections"><a href="#mapsec">Map</a><a href="#weekly">Weekly alerts</a><a href="#verify">Field verification</a><a href="#cult">Existing cultivation</a><a href="#list">Verification list</a><a href="#method">How it was found</a><a href="../">Forest area site</a><a href="../rf-blocks/">RF BLOCKS</a><a href="../topo-maps/">Topo Maps</a></nav>
 </div>
 <div id="alertBar" role="status" aria-live="polite"><div class="wrap"><span id="alertTxt"></span><button id="alertGo" type="button">Show on map</button></div></div>
 <dialog class="dlg" id="alertDlg"><h2 id="dlgH"></h2><p id="dlgP" class="note" style="color:inherit"></p><div class="row" style="display:flex;gap:8px"><button class="go" id="dlgGo" type="button">Show on map</button><button class="later" id="dlgClose" type="button">Close</button></div></dialog>
@@ -165,6 +185,35 @@ html{scroll-padding-top:calc(var(--pinh,56px) + 10px)}
 <tbody id="wbody"></tbody></table></div>
 <p class="note" id="runLog" style="margin-top:10px"></p>
 </div></section>
+
+<section class="band" id="verify"><div class="wrap">
+<h2>Field verification</h2>
+<p class="note" id="evNote">Go to the place, then press Verify beside its ID in any list on this page, or in its box on the map, and enter what is on the ground: plantation, cultivation, illegal patta issued by the Revenue Department, or others.</p>
+<form class="row" id="evFind"><input id="evId" aria-label="Area ID" placeholder="ID, e.g. C0001" autocomplete="off" autocapitalize="characters"><button class="b" type="submit">Verify this ID</button><button class="b ghost" id="evCsv" type="button">Copy verified list (CSV)</button><span class="msg" id="evMsg" role="status"></span></form>
+<div class="row" id="evChips"></div>
+<div class="scroll"><table>
+<thead><tr><th>ID</th><th>Found on ground</th><th>Present status and details</th><th>Area ha</th><th>Range</th><th>Section</th><th>Beat</th><th>Compt</th><th>Verified by</th><th>Verified on</th></tr></thead>
+<tbody id="vbody"></tbody></table></div>
+</div></section>
+
+<dialog class="evd" id="evDlg" aria-labelledby="evH"><form id="evForm" novalidate>
+<h2 id="evH"></h2><p class="note" id="evWhere" style="margin:0"></p>
+<label>Found on ground<select name="found"><option value="">Choose</option><option>Plantation</option><option>Cultivation</option><option value="Illegal patta issued by Revenue Department">Illegal patta issued by Revenue Department</option><option>Others</option></select></label>
+<div data-for="Plantation" class="g2"><label>Raised by<select name="raised"><option value="">Choose</option><option>Forest Department</option><option>TSFDC</option><option>Private person</option><option>Not known</option></select></label><label>Species and year<input name="species" maxlength="80"></label></div>
+<div data-for="Cultivation" class="g2"><label>Crop<input name="crop" maxlength="60"></label><label>Cultivated since (year)<input name="since" inputmode="numeric" maxlength="4"></label></div>
+<div data-for="Illegal patta issued by Revenue Department" class="g2"><label>Survey No.<input name="survey" maxlength="60"></label><label>Year of issue<input name="pyear" inputmode="numeric" maxlength="4"></label><label>Patta / passbook No.<input name="patta" maxlength="60"></label></div>
+<div data-for="Others"><label>What was found<input name="other" maxlength="120"></label></div>
+<div class="g2"><label>Present status<select name="status"><option value="">Choose</option><option>Under occupation</option><option>Partly retrieved</option><option>Retrieved</option><option>Case booked</option><option>Not an encroachment</option></select></label>
+<label>Area on ground (ha)<input name="area" inputmode="decimal" maxlength="10"></label></div>
+<label>Name of occupant or pattadar, if known<input name="person" maxlength="100"><small>Kept only in the office sheet with the patta number. Not shown on this page.</small></label>
+<label>Details<textarea name="notes" maxlength="500"></textarea><small>Shown on this page. Do not write people's names here.</small></label>
+<div class="g2"><label>Verified by<input name="by" maxlength="60" autocomplete="name"></label>
+<label>Designation<select name="desig"><option value="">Choose</option><option>DFO</option><option>FDO</option><option>FRO</option><option>DyRO</option><option>FSO</option><option>FBO</option><option>Basecamp watcher</option><option>Animal Tracker</option><option>Other staff</option></select></label>
+<label>Verified on<input name="on" type="date"></label><div class="f"><button class="b ghost" type="button" id="evGps" style="width:100%">Add my GPS location</button></div></div>
+<p class="note" id="evGpsTxt" role="status" style="margin:6px 0 0"></p>
+<p class="err" id="evErr" role="alert"></p>
+<div class="row"><button class="b" type="submit" id="evSave">Save verification</button><button class="b ghost" type="button" id="evCancel">Cancel</button></div>
+</form></dialog>
 
 <section class="band" id="cult" style="background:var(--panel)"><div class="wrap">
 <h2>Existing cultivation and settlements inside forest compartments</h2>
@@ -256,15 +305,107 @@ document.querySelectorAll('#baseSeg button').forEach(b=>b.onclick=()=>{
   if(l instanceof L.ImageOverlay) l.bringToBack();});
 const layers={};
 const patchLayer=L.layerGroup().addTo(map);
-/* Ground-check details entered by beat officers in the Beat Information Book.
-   Read-only: fetched from the book's saving script; nothing is written anywhere. */
+/* Ground-check details. Officers enter them here (Verify) or in the Beat Information Book. Both go through the book's
+   saving script to the tab EV_TAB of the BIB records sheet. The script gives back only the finding, status, officer and
+   date (action=encstatus, latest "Saved on" per area), so names of occupants and patta numbers never reach this page. */
 const BIB_EXEC='https://script.google.com/macros/s/AKfycbxsqJqTA7R4ylrBBq6ovzFyPegSylRmYTve_xq2ccaWYlg4pwxMgAEBV6nedukEpOeN/exec';
-let GV={};
-function gvCls(g){const t=(g.status+' '+(g.found||'')).toLowerCase();return /retriev|not an enc|natural forest|plantation/.test(t)?'ok':/case|occupation|new enc|felling|mining/.test(t)?'bad':'chk'}
-function gvBadge(id){const g=GV[id];return g?`<br><small class="gv ${gvCls(g)}" title="Ground check from the Beat Information Book">${esc(g.status||g.found||'Inspected')}</small>`:''}
-function gvHTML(id){const g=GV[id];if(!g)return '<div class="gvb none">Ground check: not yet entered in the Beat Information Book.</div>';
-  return `<div class="gvb ${gvCls(g)}"><b>Ground check (Beat Information Book${g.beat?', '+esc(g.beat)+' beat':''})</b>${g.found?`<br>Found on ground: ${esc(g.found)}`:''}${g.status?`<br>Present status: ${esc(g.status)}`:''}${g.by||g.on?`<br>Inspected${g.by?' by '+esc(g.by):''}${g.on?' on '+esc(fmtD(g.on)):''}`:''}</div>`}
-function gvLoad(){fetch(BIB_EXEC+'?action=encstatus').then(r=>r.json()).then(j=>{if(!j.ok||!j.items)return;GV={};j.items.forEach(x=>GV[x.id]=x);document.querySelectorAll('#tbody tr[data-id],#wbody tr[data-id],#cbody tr[data-id]').forEach(tr=>{const td=tr.firstElementChild;td.querySelectorAll('small.gv,br').forEach(x=>x.remove());td.insertAdjacentHTML('beforeend',gvBadge(tr.dataset.id))})}).catch(()=>{})}
+const BIB_KEY='bib-officer-7Q4M2x',EV_TAB='Forest cover change (FCC) points',EV_LOCAL='atr-enc-verified';
+const EV_PATTA='Illegal patta issued by Revenue Department',EV_KINDS=['Plantation','Cultivation',EV_PATTA,'Others'];
+const $=id=>document.getElementById(id);
+let GV={},AL=[],evShow='';
+// The first part of the status is the chosen status; what follows the first " · " is free detail and must not decide the colour.
+function gvCls(g){const s=(g.status||'').split(' · ')[0].toLowerCase(),f=(g.found||'').toLowerCase();
+  if(/not an enc/.test(s)||(/retriev/.test(s)&&!/partly/.test(s)))return 'ok';
+  if(/case|occupation|partly/.test(s)||/illegal|cultivation|new enc|felling|mining/.test(f))return 'bad';
+  return /natural forest|plantation|retrieved/.test(f)?'ok':'chk'}
+const gvShort=g=>g.found===EV_PATTA?'Illegal patta':g.found||(g.status||'').split(' · ')[0]||'Inspected';
+const evBtn=id=>`<button type="button" class="ev" data-ev="${esc(id)}">${GV[id]?'Verify again':'Verify'}</button>`;
+function gvBadge(id){const g=GV[id];return `<div class="gvw" data-gv="${esc(id)}">${g?`<small class="gv ${gvCls(g)}">${esc(gvShort(g))}${g.wait?' (waiting to upload)':''}</small>`:''}${evBtn(id)}</div>`}
+function gvHTML(id){const g=GV[id];if(!g)return `<div class="gvb none">Not yet verified on the ground.<br>${evBtn(id)}</div>`;
+  return `<div class="gvb ${gvCls(g)}"><b>Field verification${g.beat?` (${esc(g.beat)} beat)`:''}</b>${g.found?`<br>Found on ground: ${esc(g.found)}`:''}${g.status?`<br>Present status: ${esc(g.status)}`:''}${g.by||g.on?`<br>Verified${g.by?' by '+esc(g.by):''}${g.on?' on '+esc(gvDate(g.on)):''}`:''}${g.wait?'<br><i>Saved on this phone, waiting to upload</i>':''}<br>${evBtn(id)}</div>`}
+const gvDate=d=>/^\d{4}-\d\d-\d\d$/.test(d)?fmtD(d):d;
+function evLocal(){try{return JSON.parse(localStorage.getItem(EV_LOCAL)||'{}')}catch(e){return {}}}
+function evLocalSet(o){try{localStorage.setItem(EV_LOCAL,JSON.stringify(o))}catch(e){}}
+function gvRefresh(){document.querySelectorAll('.gvw').forEach(x=>x.outerHTML=gvBadge(x.dataset.gv));evList()}
+// An entry saved on this phone is shown until the sheet gives back the same or a later one.
+function gvMerge(items){const own=evLocal();GV={};items.forEach(x=>GV[x.id]=x);
+  for(const id in own){if(GV[id]&&String(GV[id].saved)>=own[id].saved)delete own[id];else GV[id]=own[id]}
+  evLocalSet(own);gvRefresh()}
+function gvLoad(){gvMerge([]);fetch(BIB_EXEC+'?action=encstatus').then(r=>r.json()).then(j=>{if(j.ok&&j.items)gvMerge(j.items)}).catch(()=>{})}
+function evArea(id){id=String(id).trim().toUpperCase();let x;
+  if(x=P.find(p=>p.id===id))return {...x,kind:'SAT',what:'Clearing seen by satellite'};
+  if(x=AL.find(p=>p.id===id))return {...x,kind:'ALERT',what:'Weekly satellite alert'};
+  if(x=CU.find(p=>p.id===id))return {...x,kind:'CULT',what:x.kind==='crop'?'Existing field':'Existing built-up area'};
+  return null}
+function evRows(){return Object.values(GV).map(g=>({g,a:evArea(g.id)||{}})).filter(x=>!evShow||evKind(x.g)===evShow).sort((x,y)=>String(y.g.on||'').localeCompare(String(x.g.on||''))||String(y.g.saved||'').localeCompare(String(x.g.saved||'')))}
+const evKind=g=>EV_KINDS.includes(g.found)?g.found:'Others';
+function evList(){const all=Object.values(GV),n=k=>all.filter(g=>evKind(g)===k).length;
+  $('evChips').innerHTML=all.length?[['','All'],...EV_KINDS.map(k=>[k,k])].map(([k,l])=>`<button type="button" class="b ghost" data-k="${esc(k)}" aria-pressed="${evShow===k}">${esc(l)}: ${k?n(k):all.length}</button>`).join(''):'';
+  $('evChips').querySelectorAll('button').forEach(b=>b.onclick=()=>{evShow=b.dataset.k;evList()});
+  const r=evRows();
+  $('vbody').innerHTML=r.length?r.map(({g,a})=>`<tr data-id="${esc(g.id)}"><td><b>${esc(g.id)}</b></td><td><span class="gv ${gvCls(g)}"><b>${esc(g.found||'')}</b></span></td><td>${esc(g.status||'')}${g.wait?'<br><i>Waiting to upload</i>':''}</td><td class="n">${a.area!=null?a.area.toFixed(2):''}</td>${unitCells(a)}<td>${esc(g.by||'')}</td><td>${esc(gvDate(g.on||''))}</td></tr>`).join(''):`<tr><td colspan="10">${all.length?'None of this kind.':'No area has been verified yet.'}</td></tr>`;
+  $('vbody').querySelectorAll('tr[data-id]').forEach(tr=>tr.onclick=()=>evGo(tr.dataset.id))}
+function evGo(id){const a=evArea(id);if(!a)return;$('mapsec').scrollIntoView({behavior:'smooth'});map.setView([a.lat,a.lon],16);
+  setTimeout(()=>{const m=markers[id]||aMarkers[id]||cMarks[id];if(m)m.openPopup([a.lat,a.lon])},400)}
+let evNow=null,evPos=null,evRow='';
+const evF=$('evForm').elements;
+function evKindFields(){document.querySelectorAll('#evForm [data-for]').forEach(d=>d.hidden=d.dataset.for!==evF.found.value)}
+function evOpen(id){const a=evArea(id);if(!a)return false;
+  evNow=a;evPos=null;evRow='EV-'+a.id+'-'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+  $('evForm').reset();evKindFields();$('evErr').textContent='';$('evGpsTxt').textContent='';
+  $('evH').textContent='Verify '+a.id;$('evWhere').textContent=`${a.what}, ${a.area} ha. Compt ${a.compt}, ${a.beat} beat, ${a.section} section, ${a.range} range.`;
+  let me={};try{me=JSON.parse(localStorage.getItem('atr-enc-officer')||'{}')}catch(e){}
+  evF.by.value=me.by||'';evF.desig.value=me.desig||'';
+  const d=new Date();evF.on.value=evF.on.max=new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10);
+  $('evDlg').showModal();return true}
+evF.found.onchange=evKindFields;
+$('evCancel').onclick=()=>$('evDlg').close();
+document.addEventListener('click',e=>{const b=e.target.closest('.ev');if(!b)return;e.stopPropagation();e.preventDefault();evOpen(b.dataset.ev)},true);
+$('evFind').onsubmit=e=>{e.preventDefault();const v=$('evId').value;evSay(evOpen(v)?'':v.trim()?`No area with the ID ${v.trim()}.`:'Type the ID first.')};
+function evSay(t){$('evMsg').textContent=t}
+$('evGps').onclick=()=>{const t=$('evGpsTxt'),a=evNow;if(!navigator.geolocation){t.textContent='This device cannot give a location.';return}
+  t.textContent='Finding your location…';
+  navigator.geolocation.getCurrentPosition(p=>{if(evNow!==a)return;const c=p.coords;evPos={lat:+c.latitude.toFixed(6),lon:+c.longitude.toFixed(6),acc:Math.round(c.accuracy)};
+    evPos.dist=Math.round(map.distance([evPos.lat,evPos.lon],[a.lat,a.lon]));
+    t.textContent=`Location added: ${evPos.lat}, ${evPos.lon} (within ${evPos.acc} m). You are ${evDist(evPos.dist)} from the centre of this area.`},
+    ()=>{if(evNow===a)t.textContent='Location not found. Turn on GPS and try again, or save without it.'},{enableHighAccuracy:true,timeout:30000,maximumAge:0})};
+const evDist=m=>m<1000?m+' m':(m/1000).toFixed(1)+' km';
+$('evForm').onsubmit=async e=>{e.preventDefault();
+  const v=k=>evF[k].value.trim(),a=evNow,found=v('found'),err=t=>{$('evErr').textContent=t};
+  const yr=k=>!v(k)||(/^(19|20)\d\d$/.test(v(k))&&+v(k)<=new Date().getFullYear());
+  if(!found)return err('Choose what was found on the ground.');
+  if(found==='Others'&&!v('other'))return err('Write what was found.');
+  if(!v('status'))return err('Choose the present status.');
+  if((found==='Cultivation'&&!yr('since'))||(found===EV_PATTA&&!yr('pyear')))return err('Enter the year as four digits, not later than this year.');
+  if(v('area')&&!(+v('area')>0))return err('Enter the area in hectares as a number.');
+  if(!v('by')||!v('desig'))return err('Enter your name and designation.');
+  if(!v('on')||v('on')>evF.on.max)return err('Enter the date of verification, not later than today.');
+  const det={Plantation:[v('raised')&&'Raised by: '+v('raised'),v('species')],Cultivation:[v('crop')&&'Crop: '+v('crop'),v('since')&&'Since '+v('since')],
+    [EV_PATTA]:[v('survey')&&'Survey No. '+v('survey'),v('pyear')&&'Issued in '+v('pyear')],Others:[v('other')]}[found];
+  const status=[v('status'),...det,v('area')&&`Area on ground ${v('area')} ha`,v('notes'),evPos&&`GPS ${evDist(evPos.dist)} from the centre`].filter(Boolean).join(' · ');
+  const saved=new Date().toISOString().slice(0,19).replace('T',' '),by=`${v('by')}, ${v('desig')}`,s=x=>x==null?'':String(x);
+  // A leading = + - @ would be read as a formula if the sheet is ever opened in Excel.
+  const safe=x=>/^[=+\-@]/.test(s(x))?"'"+x:s(x);
+  const row={'Row ID':evRow,'Book ID':'','Range (book)':s(a.range),'Section (book)':s(a.section),'Beat (book)':s(a.beat),'Alert ID':a.id,'Compt. No.':s(a.compt),'Area in Ha':s(a.area),
+    'Latitude':s(a.lat),'Longitude':s(a.lon),'Found on ground':found,'Verified on':v('on'),'Verified by':safe(by),'Present status / action taken':status,'Satellite finding':a.what,
+    'Area on ground (Ha)':v('area'),'Occupant / pattadar':safe(v('person')),'Survey No.':found===EV_PATTA?safe(v('survey')):'','Patta / passbook No.':found===EV_PATTA?safe(v('patta')):'','Year of patta':found===EV_PATTA?v('pyear'):'',
+    'Officer GPS':evPos?`${evPos.lat}, ${evPos.lon} (${evPos.acc} m)`:'','Brought in from':a.kind+'-'+a.id,'Saved on':saved};
+  const btn=$('evSave');btn.disabled=true;btn.textContent='Saving…';err('');
+  try{
+    // In the ATR-DBMS app this same request is kept on the phone and sent later when there is no internet (answer has queued:true).
+    const j=await(await fetch(BIB_EXEC,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({key:BIB_KEY,ops:[{tab:EV_TAB,key:'Row ID',id:evRow,row}]})})).json();
+    if(!j.ok)throw new Error(j.error||'the sheet refused it');
+    if(!j.queued&&!j.done)throw new Error('the register tab is missing in the records sheet. Tell the office');
+    const own=evLocal();own[a.id]={id:a.id,kind:a.kind,beat:a.beat,found,status,by,on:v('on'),saved,...(j.queued?{wait:1}:{})};evLocalSet(own);
+    try{localStorage.setItem('atr-enc-officer',JSON.stringify({by:v('by'),desig:v('desig')}))}catch(x){}
+    GV[a.id]=own[a.id];map.closePopup();gvRefresh();$('evDlg').close();evShow='';evList();
+    evSay(j.queued?`${a.id} is saved on this phone and uploads when the internet is back.`:`${a.id} saved.`);
+    $('verify').scrollIntoView({behavior:'smooth'});
+  }catch(x){err(`Not saved: ${x instanceof TypeError?'no connection to the sheet':x.message}. Your entry is still here; press Save again.`)}
+  finally{btn.disabled=false;btn.textContent='Save verification'}};
+$('evCsv').onclick=async()=>{const r=evRows(),q=v=>`"${String(v??'').replace(/"/g,'""')}"`;
+  const t=['id,found_on_ground,present_status_and_details,satellite_area_ha,range,section,beat,compartment,verified_by,verified_on,latitude,longitude',...r.map(({g,a})=>[g.id,g.found,g.status,a.area,a.range,a.section,a.beat,a.compt,g.by,g.on,a.lat,a.lon].map(q).join(','))].join('\n');
+  try{await navigator.clipboard.writeText(t);evSay(`Copied ${r.length} rows. Paste into a spreadsheet.`)}catch(e){evSay('Copy was blocked by the browser.')}};
 function popup(p){
   const d=p.dates||{};
   return `<div class="pop"><b>${esc(p.id)}</b> · <span style="color:${C[K(p)]};font-weight:700">${esc(LBL[K(p)])}</span><br>
@@ -382,7 +523,7 @@ function showAlertsOnMap(list){const pts=list.map(a=>[a.lat,a.lon]);document.get
   if(pts.length===1)map.setView(pts[0],16);else if(pts.length)map.fitBounds(pts,{padding:[60,60],maxZoom:15});
   if(pts.length===1)setTimeout(()=>aMarkers[list[0].id].openPopup(),500);}
 function weekly(W){
-  const ALL=W.alerts||[],A=ALL.filter(a=>a.status!=='pending'),np_=ALL.length-A.length,nw=A.filter(a=>a.new&&!a.rofr),run=(W.runs||[])[0]||{};
+  const ALL=W.alerts||[],A=AL=ALL.filter(a=>a.status!=='pending'),np_=ALL.length-A.length,nw=A.filter(a=>a.new&&!a.rofr),run=(W.runs||[])[0]||{};
   alertLayer.clearLayers();
   for(const a of A){const poly=L.geoJSON(a.geom,{pane:'patches',style:{color:'#fff',weight:2,fillColor:a.rofr?'#2e9d4a':'#d6008f',fillOpacity:.7}});
     const m=L.marker([a.lat,a.lon],{pane:'patches',icon:L.divIcon({className:'',html:`<div class="pulse ${a.rofr?'rofr':a.new?'':'old'}"></div>`,iconSize:[22,22],iconAnchor:[11,11]}),title:a.id});
@@ -405,6 +546,7 @@ function weekly(W){
   document.getElementById('weeklyNote').textContent=`${A.length-nr} weekly alert${A.length-nr===1?'':'s'} open (${nw.length} new this week)${nr?`, plus ${nr} on RoFR patta land (green)`:''}.${np_?` ${np_} more spot${np_>1?'s were':' was'} bare in only one clear image so far; ${np_>1?'they':'it'} will raise an alarm only if still bare at the next clear look.`:''} Every new patch is checked against the RoFR patta parcels automatically. Last check ${fmtD(W.updated)}; next check Monday morning.${seen}`;
   document.getElementById('wbody').innerHTML=open.length?open.map(a=>`<tr data-id="${esc(a.id)}"><td><b>${esc(a.id)}</b>${gvBadge(a.id)}</td><td><span class="st ${esc(a.status)}">${esc(aLbl(a))}</span>${esc(aPart(a))}</td><td>${esc(fmtD(a.first_seen))}</td><td class="hide-s"><div class="thumbs">${a.before?`<img loading="lazy" src="enc/alerts/${esc(a.id)}_before.jpg" alt="before">`:''}${a.after?`<img loading="lazy" src="enc/alerts/${esc(a.id)}_after.jpg" alt="after">`:''}</div></td><td class="n">${a.area.toFixed(2)}</td>${unitCells(a)}<td class="n">${a.lat}, ${a.lon}</td></tr>`).join(''):'<tr><td colspan="10">No open alerts.</td></tr>';
   document.querySelectorAll('#wbody tr[data-id]').forEach(tr=>tr.onclick=()=>showAlertsOnMap([A.find(a=>a.id===tr.dataset.id)]));
+  evList();
   document.getElementById('runLog').textContent='Recent checks: '+(W.runs||[]).slice(0,8).map(x=>`${fmtD(x.date)}: ${x.result==='ok'?`${x.new_alerts} new${x.rofr_alerts?`, ${x.rofr_alerts} on RoFR`:''}, ${x.checked_pct}% seen`:x.result==='no_clear_image'?'cloudy, no clear image':'not run'}`).join(' · ');
 }
 const cultLayer=L.layerGroup().addTo(map);let CU=[];const cMarks={};
@@ -422,7 +564,7 @@ function cult(list){CU=list;
   document.getElementById('showCult').onchange=e=>e.target.checked?cultLayer.addTo(map):map.removeLayer(cultLayer);
   const rs=[...new Set(CU.map(c=>c.range).filter(Boolean))].sort();
   document.getElementById('cRange').insertAdjacentHTML('beforeend',rs.map(r=>`<option>${esc(r)}</option>`).join(''));
-  ['cRange','cKind','cRofr'].forEach(i=>document.getElementById(i).onchange=cList);cList();}
+  ['cRange','cKind','cRofr'].forEach(i=>document.getElementById(i).onchange=cList);cList();evList();}
 function cList(){const a=cRows(),tot=a.reduce((t,c)=>t+c.area,0),all=CU.reduce((t,c)=>t+c.area,0);
   document.getElementById('cultNote').textContent=`${CU.length} areas, ${all.toFixed(0)} ha in all. Shown: ${a.length} areas, ${tot.toFixed(1)} ha (${a.filter(c=>!c.next_to_rofr).length} not touching any RoFR parcel). Tap a row to find it on the map, or tap a range, section, beat or compartment name to outline it.`;
   const top=a.slice(0,300);
