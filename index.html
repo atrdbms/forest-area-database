@@ -360,6 +360,7 @@ loadLive();
 }
 </script>
 <script src="encroachment/leaflet.js"></script>
+<script src="survey/survey.js"></script>
 <script>
 /* ---- boundary map: outline a range / section / beat / compartment from the register ---- */
 (function(){
@@ -385,6 +386,7 @@ loadLive();
     const bl=L.geoJSON(B.beat,{interactive:false,style:{color:'#ffe08a',weight:1,fillOpacity:0}});
     const cl=L.geoJSON(B.compt,{style:{color:'#b8f5b0',weight:.6,fillOpacity:0},onEachFeature:(f,l)=>{const q=f.properties;l.bindPopup(`<b>Compartment ${uEsc(q.R_COMPT)}</b><br>${uEsc(q.R_BEAT)} beat · ${uEsc(q.R_SECTION)} section<br>${uEsc(q.R_RANGE)} range`)}}).addTo(map);
     const ctl=L.control.layers(BASES,{'Range':rl,'Section':sl,'Beat':bl,'Compartment':cl},{collapsed:false,position:'topright'}).addTo(map);
+    ctl.addOverlay(atrSurveyLayer(),'Village survey numbers');
     (function(){const el=ctl.getContainer();el.classList.add('lc-mob');const b=document.createElement('button');b.type='button';b.className='lc-btn';
       const set=o=>{el.classList.toggle('open',o);b.textContent=o?'\u2715 Close layers':'\u2630 Layers';};set(false);
       b.onclick=e=>{e.stopPropagation();set(!el.classList.contains('open'))};el.insertBefore(b,el.firstChild);map.on('click',()=>set(false));})();

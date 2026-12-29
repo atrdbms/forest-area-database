@@ -17,7 +17,7 @@
 :root{color-scheme:light dark;
 --bg:light-dark(#ffffff,#0c1611);--panel:light-dark(#f2f5f0,#13211a);--ink:light-dark(#14201a,#e9efe9);--mute:light-dark(#56645b,#a3b2a8);
 --line:light-dark(#d9e0d9,#25382d);--forest:#0f3b24;--forest2:#164d30;--gold:#e2a81c;
---older:#d32f2f;--middle:#f5861f;--recent:#8b5a2b;--rofr:#2e9d4a;--crop:#ffd400;--built:#00bcd4}
+--older:#d32f2f;--middle:#f5861f;--recent:#8b5a2b;--rofr:#2e9d4a;--crop:#ffd400;--bal:#ff2d55;--built:#00bcd4}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Archivo,system-ui,sans-serif;overflow-x:clip}
@@ -125,6 +125,8 @@ span.gv.ok{color:light-dark(#1f7a3f,#7fd19a)}span.gv.bad{color:light-dark(#b8322
 #evChips button[aria-pressed=true]{background:var(--forest2);color:#fff}
 @media(max-width:480px){.evd .g2{grid-template-columns:minmax(0,1fr)}}
 
+#bScroll{max-height:72vh;overflow:auto}#bScroll thead th{position:sticky;top:0;background:var(--bg);z-index:1;white-space:normal;min-width:84px}#bbody .tot td{background:var(--panel)}
+
 /* pinned section menu */
 html{scroll-padding-top:calc(var(--pinh,56px) + 10px)}
 .topnav{position:sticky;top:0;z-index:1100;background:var(--forest);border-bottom:3px solid var(--gold);box-shadow:0 2px 8px rgba(0,0,0,.25)}
@@ -146,7 +148,7 @@ html{scroll-padding-top:calc(var(--pinh,56px) + 10px)}
 <p class="sub">Sentinel-2 imagery from every January, <b>2018 to 2026</b>, compared inside the 619 forest compartments of the Amrabad, Achampet and Nagarjunasagar divisions (village enclosures excluded). Each patch is a <b>candidate for ground verification</b>, not a confirmed encroachment.</p>
 </div></header>
 <div class="topnav">
-<nav aria-label="Sections"><a href="#mapsec">Map</a><a href="#weekly">Weekly alerts</a><a href="#verify">Field verification</a><a href="#cult">Existing cultivation</a><a href="#list">Verification list</a><a href="#method">How it was found</a><a href="../">Forest area site</a><a href="../rf-blocks/">RF BLOCKS</a><a href="../topo-maps/">Topo Maps</a></nav>
+<nav aria-label="Sections"><a href="#mapsec">Map</a><a href="#weekly">Weekly alerts</a><a href="#verify">Field verification</a><a href="#balance">Beat wise balance</a><a href="#cult">Existing cultivation</a><a href="#list">Verification list</a><a href="#method">How it was found</a><a href="../">Forest area site</a><a href="../rf-blocks/">RF BLOCKS</a><a href="../topo-maps/">Topo Maps</a></nav>
 </div>
 <div id="alertBar" role="status" aria-live="polite"><div class="wrap"><span id="alertTxt"></span><button id="alertGo" type="button">Show on map</button></div></div>
 <dialog class="dlg" id="alertDlg"><h2 id="dlgH"></h2><p id="dlgP" class="note" style="color:inherit"></p><div class="row" style="display:flex;gap:8px"><button class="go" id="dlgGo" type="button">Show on map</button><button class="later" id="dlgClose" type="button">Close</button></div></dialog>
@@ -169,6 +171,8 @@ html{scroll-padding-top:calc(var(--pinh,56px) + 10px)}
     <label><input type="checkbox" data-l="buffer" checked> <span style="color:#00a5c0;font-weight:700">Buffer boundary</span></label>
     <label><input type="checkbox" data-l="rofr" checked> RoFR patta lands</label>
     <label><input type="checkbox" id="showCult" checked> <span class="dot" style="background:var(--crop)"></span>Existing cultivation</label>
+    <label><input type="checkbox" id="showSurvey"> <span class="dot" style="background:#fff;border:2px solid #555"></span>Village survey numbers</label>
+    <label><input type="checkbox" id="showBal"> <span class="dot" style="background:var(--bal)"></span>Balance encroachment</label>
     <label><input type="checkbox" id="showAlerts" checked> <span style="color:var(--alert);font-weight:700">Weekly alerts</span></label>
     <h3>Confidence</h3>
     <select id="conf" aria-label="Confidence"><option value="">High and medium</option><option>High</option><option>Medium</option></select>
@@ -214,6 +218,25 @@ html{scroll-padding-top:calc(var(--pinh,56px) + 10px)}
 <p class="err" id="evErr" role="alert"></p>
 <div class="row"><button class="b" type="submit" id="evSave">Save verification</button><button class="b ghost" type="button" id="evCancel">Cancel</button></div>
 </form></dialog>
+
+<section class="band" id="balance"><div class="wrap">
+<h2>Beat wise balance encroachment</h2>
+<p class="note">Land under cultivation, buildings or new clearings inside the forest compartments, less RoFR pattas, less land with a valid survey number in the village survey maps. Land in both is taken off once. A parcel with survey number 0 or blank is not valid, so it stays in the balance. Village enclosures are left out.</p>
+<p class="note" id="bNote" role="status">Loading…</p>
+<div class="row">
+  <select id="bRange" aria-label="Range"><option value="">All ranges</option></select>
+  <select id="bSection" aria-label="Section"><option value="">All sections</option></select>
+  <select id="bBeat" aria-label="Beat"><option value="">All beats</option></select>
+  <button class="b" id="bCsv" type="button">Copy list (CSV)</button>
+  <button class="b ghost" id="bMap" type="button">Show balance on map</button>
+  <span class="msg" id="bMsg" role="status"></span>
+</div>
+<label class="note" style="display:flex;gap:8px;align-items:flex-start;cursor:pointer"><input type="checkbox" id="bBig" style="margin:3px 0 0;flex:none;width:18px;height:18px"><span id="bBigTxt"></span></label>
+<div class="scroll" id="bScroll"><table>
+<thead><tr><th>Range</th><th>Section</th><th>Beat</th><th>Occupied ha</th><th>RoFR pattas ha</th><th>Valid survey numbers ha</th><th>Balance encroached ha</th><th>Of the balance, no village map ha</th></tr></thead>
+<tbody id="bbody"></tbody></table></div>
+<p class="note" style="margin-top:8px">"No village map": no village survey map has been given for that land, so survey numbers could not be checked there and nothing was taken off for them. The occupied land is read from satellite maps (10 m), so these are figures to check on the ground, not a survey.</p>
+</div></section>
 
 <section class="band" id="cult" style="background:var(--panel)"><div class="wrap">
 <h2>Existing cultivation and settlements inside forest compartments</h2>
@@ -273,6 +296,7 @@ html{scroll-padding-top:calc(var(--pinh,56px) + 10px)}
 </div></section>
 
 <script src="leaflet.js"></script>
+<script src="../survey/survey.js"></script>
 <script>
 {
 const C={older:'#d32f2f',middle:'#f5861f',recent:'#8b5a2b',rofr:'#2e9d4a'};
@@ -565,6 +589,38 @@ function weekly(W){
   evList();
   document.getElementById('runLog').textContent='Recent checks: '+(W.runs||[]).slice(0,8).map(x=>`${fmtD(x.date)}: ${x.result==='ok'?`${x.new_alerts} new${x.rofr_alerts?`, ${x.rofr_alerts} on RoFR`:''}, ${x.checked_pct}% seen`:x.result==='no_clear_image'?'cloudy, no clear image':'not run'}`).join(' · ');
 }
+/* Village survey numbers (../survey/survey.js) and the beat-wise balance (pipeline/survey.py) */
+{const cb=document.getElementById('showSurvey'),sv=atrSurveyLayer();cb.onchange=()=>cb.checked?sv.addTo(map):sv.remove()}
+let BR=[],balGeo=null;const balLayer=L.layerGroup();
+const balBig=()=>document.getElementById('bBig').checked;
+const balOf=r=>{const g=balBig()?r.big:0;return {survey:r.survey-g,balance:r.balance+g}};
+const ha2=x=>(Math.round(x*100)/100+0).toFixed(2);
+function balance(j){
+  BR=OWN_AREA.filter(j.beats.map((r,i)=>({...r,i})));
+  document.getElementById('bBigTxt').textContent=`Count land in very large survey numbers as encroached too. These are numbers of ${j.big_ha} ha or more that lie mostly inside the forest compartments, so they look like the forest block itself written in the village record, not private land.`;
+  unitFilter('b',BR,bList);document.getElementById('bBig').onchange=()=>{bList();balDraw()};bList();
+  if(document.getElementById('showBal').checked)balDraw();}
+const bRows=()=>BR.filter(r=>inUnit('b',r)&&r.occupied>=.005).sort((x,y)=>balOf(y).balance-balOf(x).balance);
+function bList(){const a=bRows(),t=a.reduce((s,r)=>{const b=balOf(r);s.o+=r.occupied;s.r+=r.rofr;s.v+=b.survey;s.b+=b.balance;s.n+=r.nomap;return s},{o:0,r:0,v:0,b:0,n:0});
+  const n=x=>x.toLocaleString('en-IN',{maximumFractionDigits:0});
+  document.getElementById('bNote').innerHTML=`${a.length} beats: occupied ${n(t.o)} ha, less RoFR pattas ${n(t.r)} ha, less valid survey numbers ${n(t.v)} ha, <b>balance encroached ${n(t.b)} ha</b>. Of this balance, ${n(t.n)} ha has no village survey map yet.`;
+  document.getElementById('bbody').innerHTML=`<tr class="tot" style="cursor:default"><td colspan="3"><b>Total</b></td>${[t.o,t.r,t.v,t.b,t.n].map(x=>`<td class="n"><b>${ha2(x)}</b></td>`).join('')}</tr>`+
+    a.map(r=>{const b=balOf(r);return `<tr data-i="${r.i}">${unitCells(r).replace(/<td class="n"><\/td>$/,'')}<td class="n">${ha2(r.occupied)}</td><td class="n">${ha2(r.rofr)}</td><td class="n">${ha2(b.survey)}</td><td class="n"><b>${ha2(b.balance)}</b></td><td class="n">${ha2(r.nomap)}</td></tr>`}).join('');
+  document.querySelectorAll('#bbody tr[data-i]').forEach(tr=>tr.onclick=()=>{const r=BR.find(x=>x.i==tr.dataset.i);balShow();highlight('beat',{r:r.range,s:r.section,b:r.beat,c:''})});}
+const deltaRing=f=>{const o=[];let x=0,y=0;for(let i=0;i<f.length;i+=2){x+=f[i];y+=f[i+1];o.push([y/1e5,x/1e5])}return o};
+async function balDraw(){
+  try{balGeo=balGeo||await fetch('enc/balance_map.json').then(r=>{if(!r.ok)throw 0;return r.json()})}catch(e){balSay('The balance layer could not be loaded.');return}
+  balLayer.clearLayers();const by=new Map(BR.map(r=>[r.i,r]));
+  for(const [i,big,pg] of balGeo){const r=by.get(i);if(!r||(big&&!balBig()))continue;
+    L.polygon(pg.map(p=>p.map(deltaRing)),{pane:'cult',color:'#ff2d55',weight:1.4,fillColor:'#ff2d55',fillOpacity:.45}).bindPopup(()=>{const b=balOf(r);
+      return `<b>Balance encroachment</b><br>${esc(r.beat)} beat · ${esc(r.section)} section · ${esc(r.range)} range<br>Whole beat: occupied ${ha2(r.occupied)} ha, RoFR pattas ${ha2(r.rofr)} ha, valid survey numbers ${ha2(b.survey)} ha, <b>balance ${ha2(b.balance)} ha</b>`},{maxWidth:300}).addTo(balLayer)}}
+function balSay(t){const m=document.getElementById('bMsg');m.textContent=t;setTimeout(()=>m.textContent='',5000)}
+function balShow(){const c=document.getElementById('showBal');if(!c.checked){c.checked=true;c.onchange()}}
+document.getElementById('showBal').onchange=()=>{if(document.getElementById('showBal').checked){balLayer.addTo(map);balDraw()}else map.removeLayer(balLayer)};
+document.getElementById('bMap').onclick=()=>{balShow();document.getElementById('mapsec').scrollIntoView({behavior:'smooth'})};
+document.getElementById('bCsv').onclick=async()=>{const a=bRows(),q=v=>`"${String(v??'').replace(/"/g,'""')}"`;
+  const t=['division,range,section,beat,forest_ha,survey_maps_cover_ha,occupied_ha,rofr_pattas_ha,valid_survey_numbers_ha,balance_encroached_ha,balance_without_village_map_ha',...a.map(r=>{const b=balOf(r);return [r.division,r.range,r.section,r.beat,r.forest,r.covered,r.occupied,r.rofr,ha2(b.survey),ha2(b.balance),r.nomap].map(q).join(',')})].join('\n');
+  try{await navigator.clipboard.writeText(t);balSay(`Copied ${a.length} beats. Paste into a spreadsheet.`)}catch(e){balSay('Copy was blocked by the browser.')}};
 const cultLayer=L.layerGroup().addTo(map);let CU=[];const cMarks={};
 const CK={crop:['Field','#ffd400'],built:['Built-up','#00bcd4']};
 function cRows(){const k=document.getElementById('cKind').value,n=document.getElementById('cRofr').value;
@@ -605,6 +661,7 @@ document.getElementById('cKml').onclick=async()=>{const a=cRows();const ring=r=>
   fetch('enc/zones.json').then(r=>r.json()).then(j=>{Z=j;syncLayers()}).catch(()=>{});
   fetch('enc/rofr.json').then(r=>r.json()).then(j=>{R=OWN_AREA.all?j:{...j,features:j.features.filter(f=>{const g=f.geometry,c=(g.type==='Polygon'?g.coordinates:g.coordinates[0])[0][0];return OWN_AREA.hasPoint(c[1],c[0])})};syncLayers()}).catch(()=>{});
   fetch('enc/cultivation.json').then(r=>r.json()).then(cult).catch(()=>{document.getElementById('cultNote').textContent='The cultivation layer could not be loaded.'});
+  fetch('enc/balance.json').then(r=>r.json()).then(balance).catch(()=>{document.getElementById('bNote').textContent='The balance table could not be loaded.'});
   fetch('enc/alerts.json',{cache:'no-cache'}).then(r=>r.json()).then(weekly).catch(()=>{document.getElementById('weeklyNote').textContent='No weekly check has run yet.'});
 })();
 }
